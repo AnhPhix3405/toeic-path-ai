@@ -12,6 +12,7 @@ import {
   FileDiff,
   History,
   Loader2,
+  Paperclip,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -23,7 +24,10 @@ import { QuestionStatusBadge } from "@/features/questions/components/question-st
 import { QuestionDifficultyBadge } from "@/features/questions/components/question-difficulty-badge";
 import { QuestionHistoryDiffViewer } from "@/features/questions/components/reviews/question-history-diff-viewer";
 import { QuestionReviewTimeline } from "@/features/questions/components/reviews/question-review-timeline";
+import { AudioPlayer } from "@/features/media/components/audio-player";
+import { ImageLightbox } from "@/features/media/components/image-lightbox";
 import { useQuestion } from "@/hooks/use-questions";
+import { useQuestionMedia } from "@/hooks/use-media";
 import {
   useQuestionHistories,
   useQuestionReviewLogs,
@@ -49,6 +53,8 @@ export default function QuestionDetailPage() {
   } = useQuestion(questionId);
 
   const canonicalQuestionId = question?.id ?? null;
+  const { data: mediaItems = [], isLoading: isMediaLoading } =
+    useQuestionMedia(canonicalQuestionId);
   const { data: reviewLogs, isLoading: isLogsLoading } =
     useQuestionReviewLogs(canonicalQuestionId);
   const { data: histories, isLoading: isHistoriesLoading } =
@@ -95,6 +101,9 @@ export default function QuestionDetailPage() {
       </div>
     );
   }
+
+  const audioItems = mediaItems.filter((m) => m.resourceType === "audio");
+  const imageItems = mediaItems.filter((m) => m.resourceType === "image");
 
   const latestFeedbackLog = (reviewLogs || []).find(
     (log) =>
@@ -212,6 +221,52 @@ export default function QuestionDetailPage() {
             {new Date(question.createdAt).toLocaleDateString("vi-VN")}
           </div>
         </div>
+
+        {/* Read-only Media Attachments (Audio & Image) */}
+        {(isMediaLoading || audioItems.length > 0 || imageItems.length > 0) && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <Paperclip className="w-3.5 h-3.5" />
+              <span>Tài liệu đính kèm ({mediaItems.length})</span>
+            </div>
+
+            {isMediaLoading ? (
+              <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Đang tải tài liệu đính kèm...</span>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {audioItems.length > 0 && (
+                  <div className="space-y-2">
+                    {audioItems.map((audio) => (
+                      <AudioPlayer
+                        key={audio.id}
+                        src={audio.fileUrl}
+                        fileName={audio.fileName}
+                        variant="compact"
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {imageItems.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {imageItems.map((img) => (
+                      <ImageLightbox
+                        key={img.id}
+                        src={img.fileUrl}
+                        fileName={img.fileName}
+                        fileSize={img.fileSize}
+                        showMetadataBadge
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Question Prompt */}
         <div className="space-y-2">
