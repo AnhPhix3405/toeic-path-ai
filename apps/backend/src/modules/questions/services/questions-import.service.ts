@@ -322,16 +322,25 @@ export class QuestionsImportService {
           await queryRunner.manager.save(QuestionOption, optEntity);
         }
 
-        // Save Media if referenced
-        if (q.mediaRef && options.mediaFilesMap.has(q.mediaRef)) {
-          const mediaFile = options.mediaFilesMap.get(q.mediaRef)!;
-          await this.saveMediaResource(
-            q.mediaRef,
-            mediaFile,
-            { questionId: savedQuestion.id },
-            options.userId,
-            queryRunner.manager,
-          );
+        // Save Media if referenced (from ZIP archive or external HTTP/HTTPS URL)
+        if (q.mediaRef) {
+          if (options.mediaFilesMap.has(q.mediaRef)) {
+            const mediaFile = options.mediaFilesMap.get(q.mediaRef)!;
+            await this.saveMediaResource(
+              q.mediaRef,
+              mediaFile,
+              { questionId: savedQuestion.id },
+              options.userId,
+              queryRunner.manager,
+            );
+          } else if (this.isHttpUrl(q.mediaRef)) {
+            await this.saveExternalMediaResource(
+              q.mediaRef,
+              { questionId: savedQuestion.id },
+              options.userId,
+              queryRunner.manager,
+            );
+          }
         }
 
         await queryRunner.commitTransaction();
@@ -413,16 +422,25 @@ export class QuestionsImportService {
         });
         const savedGroup = await queryRunner.manager.save(QuestionGroup, questionGroup);
 
-        // Group-level media (if first row or any row references media for passage)
-        if (firstRow.mediaRef && options.mediaFilesMap.has(firstRow.mediaRef)) {
-          const mediaFile = options.mediaFilesMap.get(firstRow.mediaRef)!;
-          await this.saveMediaResource(
-            firstRow.mediaRef,
-            mediaFile,
-            { questionGroupId: savedGroup.id },
-            options.userId,
-            queryRunner.manager,
-          );
+        // Group-level media (from ZIP archive or external HTTP/HTTPS URL)
+        if (firstRow.mediaRef) {
+          if (options.mediaFilesMap.has(firstRow.mediaRef)) {
+            const mediaFile = options.mediaFilesMap.get(firstRow.mediaRef)!;
+            await this.saveMediaResource(
+              firstRow.mediaRef,
+              mediaFile,
+              { questionGroupId: savedGroup.id },
+              options.userId,
+              queryRunner.manager,
+            );
+          } else if (this.isHttpUrl(firstRow.mediaRef)) {
+            await this.saveExternalMediaResource(
+              firstRow.mediaRef,
+              { questionGroupId: savedGroup.id },
+              options.userId,
+              queryRunner.manager,
+            );
+          }
         }
 
         // Create Child Questions
@@ -664,6 +682,81 @@ export class QuestionsImportService {
       resourceType,
       mimeType: file.mimeType,
       fileSize: file.size,
+      questionId: target.questionId ?? null,
+      questionGroupId: target.questionGroupId ?? null,
+      isDeleted: false,
+      deletedAt: null,
+      createdBy: userId,
+    });
+
+    return manager.save(MediaResource, media);
+  }
+
+  private isHttpUrl(value: string): boolean {
+    try {
+      const parsed = new URL(value.trim());
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  private inferMediaMetadataFromUrl(mediaUrl: string): {
+    fileName: string;
+    resourceType: MediaResourceType;
+    mimeType: string;
+  } {
+    const parsed = new URL(mediaUrl.trim());
+    const rawName = decodeURIComponent(path.basename(parsed.pathname) || 'external-media');
+    const fileName = rawName.slice(0, 255);
+    const ext = path.extname(fileName).toLowerCase();
+
+    const audioMimeMap: Record<string, string> = {
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
+      '.ogg': 'audio/ogg',
+      '.m4a': 'audio/mp4',
+      '.aac': 'audio/aac',
+      '.flac': 'audio/flac',
+      '.webm': 'audio/webm',
+    };
+    if (ext in audioMimeMap) {
+      return {
+        fileName,
+        resourceType: MediaResourceType.AUDIO,
+        mimeType: audioMimeMap[ext],
+      };
+    }
+
+    const imageMimeMap: Record<string, string> = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml',
+    };
+    return {
+      fileName,
+      resourceType: MediaResourceType.IMAGE,
+      mimeType: imageMimeMap[ext] ?? 'image/png',
+    };
+  }
+
+  private async saveExternalMediaResource(
+    mediaUrl: string,
+    target: { questionId?: string; questionGroupId?: string },
+    userId: string,
+    manager: EntityManager,
+  ): Promise<MediaResource> {
+    const { fileName, resourceType, mimeType } = this.inferMediaMetadataFromUrl(mediaUrl);
+
+    const media = manager.create(MediaResource, {
+      fileName,
+      fileUrl: mediaUrl.trim(),
+      resourceType,
+      mimeType,
+      fileSize: 0,
       questionId: target.questionId ?? null,
       questionGroupId: target.questionGroupId ?? null,
       isDeleted: false,

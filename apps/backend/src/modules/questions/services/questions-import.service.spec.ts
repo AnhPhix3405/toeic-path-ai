@@ -438,4 +438,70 @@ describe('QuestionsImportService', () => {
       expect(result.submittedIds).toContain('q-part1');
     });
   });
+
+  describe('processImportSync - external HTTP(S) Media_Ref URL', () => {
+    it('should save MediaResource linked to savedQuestion.id when Media_Ref is an https image URL', async () => {
+      const imageUrl =
+        'https://ljgkshreljdhouwtxmge.supabase.co/storage/v1/object/public/media/questions/image/ad12e303/sample.png';
+
+      excelParserService.parseQuestionsExcel.mockResolvedValue({
+        standaloneQuestions: [
+          {
+            rowNumber: 2,
+            partNumber: 1,
+            questionText: '',
+            optionA: '',
+            optionB: '',
+            optionC: '',
+            optionD: '',
+            correctAnswer: 'D',
+            difficulty: 'medium',
+            mediaRef: imageUrl,
+          },
+        ],
+        groupedQuestions: new Map(),
+        totalRows: 1,
+        errors: [],
+      });
+
+      queryRunner.manager.save.mockImplementation((entity: unknown, data?: any) => {
+        const payload = data ?? entity;
+        if (entity === Question) {
+          return Promise.resolve({ id: 'created-q-uuid-1', ...payload });
+        }
+        return Promise.resolve({ id: 'saved-id', ...payload });
+      });
+
+      const result = await service.processImportSync('job-uuid-1', {
+        excelBuffer: Buffer.from('excel-data'),
+        mediaFilesMap: new Map(),
+        targetStatus: QuestionStatus.DRAFT,
+        userId: 'user-uuid-1',
+      });
+
+      expect(result.successCount).toBe(1);
+      expect(result.errorCount).toBe(0);
+      expect(queryRunner.manager.create).toHaveBeenCalledWith(
+        MediaResource,
+        expect.objectContaining({
+          fileName: 'sample.png',
+          fileUrl: imageUrl,
+          resourceType: 'image',
+          mimeType: 'image/png',
+          fileSize: 0,
+          questionId: 'created-q-uuid-1',
+          questionGroupId: null,
+          isDeleted: false,
+          createdBy: 'user-uuid-1',
+        }),
+      );
+      expect(queryRunner.manager.save).toHaveBeenCalledWith(
+        MediaResource,
+        expect.objectContaining({
+          fileUrl: imageUrl,
+          questionId: 'created-q-uuid-1',
+        }),
+      );
+    });
+  });
 });
