@@ -24,9 +24,27 @@ function unwrapResponse<T>(res: unknown): T {
   return res as T;
 }
 
+export interface QueryQuestionGroupsParams {
+  search?: string;
+  partId?: string;
+  status?: string;
+  codes?: string[];
+}
+
 export const questionGroupsService = {
-  async getQuestionGroups(): Promise<QuestionGroup[]> {
-    const response = await apiClient.get<QuestionGroup[]>("/question-groups");
+  async getQuestionGroups(params?: QueryQuestionGroupsParams): Promise<QuestionGroup[]> {
+    const serializedParams = params
+      ? {
+          ...params,
+          codes:
+            params.codes && params.codes.length > 0
+              ? params.codes.join(",")
+              : undefined,
+        }
+      : undefined;
+    const response = await apiClient.get<QuestionGroup[]>("/question-groups", {
+      params: serializedParams,
+    });
     return unwrapResponse<QuestionGroup[]>(response) ?? [];
   },
 

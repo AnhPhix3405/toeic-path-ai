@@ -85,16 +85,16 @@ export function ExamQuestionPickerModal({
 
   const partNumber = section?.partNumber ?? 5;
   const isGroupPart = GROUP_PART_NUMBERS.includes(partNumber);
-  const isServerDriven = Boolean(onServerSearchChange && !isGroupPart);
+  const isServerDriven = Boolean(onServerSearchChange);
 
   // Debounce server-side search query
   useEffect(() => {
-    if (!onServerSearchChange || isGroupPart) return;
+    if (!onServerSearchChange) return;
     const timer = setTimeout(() => {
       onServerSearchChange(searchQuery.trim());
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, onServerSearchChange, isGroupPart]);
+  }, [searchQuery, onServerSearchChange]);
 
   const existingSet = useMemo(
     () => new Set(existingQuestionIds),
@@ -162,17 +162,20 @@ export function ExamQuestionPickerModal({
         return true;
       });
       if (!allPublishedAndMatchPart) return false;
-      if (activeCodesSet.size > 0) {
+      if (!isServerDriven && activeCodesSet.size > 0) {
         const matchCode =
           (grp.groupCode && activeCodesSet.has(grp.groupCode.toLowerCase())) ||
+          (grp.title && activeCodesSet.has(grp.title.toLowerCase())) ||
           activeCodesSet.has(grp.id.toLowerCase());
         if (!matchCode) return false;
       }
-      if (!keyword) return true;
-      const titleMatch = (grp.title || "").toLowerCase().includes(keyword);
-      const contextMatch = (grp.context || "").toLowerCase().includes(keyword);
-      const codeMatch = (grp.groupCode || "").toLowerCase().includes(keyword);
-      return titleMatch || contextMatch || codeMatch;
+      if (!isServerDriven && keyword) {
+        const titleMatch = (grp.title || "").toLowerCase().includes(keyword);
+        const contextMatch = (grp.context || "").toLowerCase().includes(keyword);
+        const codeMatch = (grp.groupCode || "").toLowerCase().includes(keyword);
+        return titleMatch || contextMatch || codeMatch;
+      }
+      return true;
     });
   }, [
     availableQuestionGroups,
@@ -180,6 +183,7 @@ export function ExamQuestionPickerModal({
     sectionPartId,
     sectionPartNumber,
     activeCodesFilter,
+    isServerDriven,
   ]);
 
   if (!section) return null;
@@ -225,7 +229,7 @@ export function ExamQuestionPickerModal({
   const handleApplyBulkCodesFilter = () => {
     const parsed = parseBulkIdentifiers(bulkCodesInput);
     setActiveCodesFilter(parsed);
-    if (!isGroupPart && onServerCodesChange) {
+    if (onServerCodesChange) {
       onServerCodesChange(parsed);
     }
   };
@@ -233,7 +237,7 @@ export function ExamQuestionPickerModal({
   const handleClearBulkCodesFilter = () => {
     setBulkCodesInput("");
     setActiveCodesFilter([]);
-    if (!isGroupPart && onServerCodesChange) {
+    if (onServerCodesChange) {
       onServerCodesChange([]);
     }
   };

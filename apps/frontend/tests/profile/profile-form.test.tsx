@@ -43,7 +43,9 @@ describe("ProfileForm Component", () => {
       "Mục tiêu TOEIC 850+ trong 3 tháng tới."
     );
     expect(screen.getByText("student@toeicpath.ai")).toBeInTheDocument();
-    expect(screen.getByText("user-uuid-123")).toBeInTheDocument();
+    expect(screen.getByText("Học viên")).toBeInTheDocument();
+    expect(screen.getByText("15/01/2000")).toBeInTheDocument();
+    expect(screen.queryByText("user-uuid-123")).not.toBeInTheDocument();
   });
 
   it("disables Save and Cancel buttons when form is not dirty", () => {

@@ -92,8 +92,19 @@ export default function ExamBuilderPage() {
     );
 
   const { data: questionGroupsData, isLoading: isGroupsLoading } = useQuery({
-    queryKey: ["question-groups"],
-    queryFn: () => questionGroupsService.getQuestionGroups(),
+    queryKey: [
+      "question-groups",
+      pickerSection?.partId ?? null,
+      pickerSearch.trim(),
+      pickerCodes,
+    ],
+    queryFn: () =>
+      questionGroupsService.getQuestionGroups({
+        partId: pickerSection?.partId,
+        status: "published",
+        search: pickerSearch.trim() || undefined,
+        codes: pickerCodes.length > 0 ? pickerCodes : undefined,
+      }),
     enabled: Boolean(pickerSection),
   });
 

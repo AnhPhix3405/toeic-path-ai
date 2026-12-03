@@ -9,6 +9,7 @@ import { DataSource, Repository } from 'typeorm';
 import type { QuestionResponseDto } from '../questions/dto/response/question-response.dto';
 import { Question } from '../questions/entities/question.entity';
 import type { CreateQuestionGroupDto } from './dto/request/create-question-group.dto';
+import type { QueryQuestionGroupsDto } from './dto/request/query-question-groups.dto';
 import type { QuestionGroupResponseDto } from './dto/response/question-group-response.dto';
 import type { UpdateQuestionGroupDto } from './dto/request/update-question-group.dto';
 import { QuestionGroup } from './entities/question-group.entity';
@@ -30,11 +31,67 @@ export class QuestionGroupsService {
     return this.toResponse(questionGroup, []);
   }
 
-  async findAll(): Promise<QuestionGroupResponseDto[]> {
-    const questionGroups = await this.questionGroupsRepository.find({
-      order: { createdAt: 'DESC' },
+  async findAll(query?: QueryQuestionGroupsDto): Promise<QuestionGroupResponseDto[]> {
+    const qb = this.questionGroupsRepository
+      .createQueryBuilder('questionGroup')
+      .leftJoinAndSelect('questionGroup.questions', 'question')
+      .leftJoinAndSelect('question.part', 'part')
+      .orderBy('questionGroup.createdAt', 'DESC')
+      .addOrderBy('question.groupOrder', 'ASC');
+
+    if (query?.search) {
+      const sanitized = query.search.replace(/[%_\\]/g, '\\$&');
+      qb.andWhere(
+        "(COALESCE(questionGroup.groupCode, '') ILIKE :search OR COALESCE(questionGroup.title, '') ILIKE :search OR COALESCE(questionGroup.context, '') ILIKE :search)",
+        { search: `%${sanitized}%` },
+      );
+    }
+
+    if (query?.codes && query.codes.length > 0) {
+      const uuidIds = query.codes.filter((item) => isUuidIdentifier(item));
+      const textCodes = query.codes
+        .filter((item) => !isUuidIdentifier(item))
+        .map((item) => item.trim().toUpperCase())
+        .filter((item) => item.length > 0);
+
+      if (uuidIds.length > 0 && textCodes.length > 0) {
+        qb.andWhere(
+          "(questionGroup.id IN (:...uuidIds) OR UPPER(COALESCE(questionGroup.groupCode, '')) IN (:...textCodes) OR UPPER(COALESCE(questionGroup.title, '')) IN (:...textCodes))",
+          { uuidIds, textCodes },
+        );
+      } else if (uuidIds.length > 0) {
+        qb.andWhere('questionGroup.id IN (:...uuidIds)', { uuidIds });
+      } else if (textCodes.length > 0) {
+        qb.andWhere(
+          "(UPPER(COALESCE(questionGroup.groupCode, '')) IN (:...textCodes) OR UPPER(COALESCE(questionGroup.title, '')) IN (:...textCodes))",
+          { textCodes },
+        );
+      }
+    }
+
+    const questionGroups = await qb.getMany();
+
+    const filtered = questionGroups.filter((grp) => {
+      const qs = grp.questions ?? [];
+      if (query?.partId || query?.status) {
+        if (qs.length === 0) return false;
+      }
+      if (query?.partId) {
+        const allMatchPart = qs.every(
+          (q) => q.partId === query.partId || q.part?.id === query.partId,
+        );
+        if (!allMatchPart) return false;
+      }
+      if (query?.status) {
+        const allMatchStatus = qs.every((q) => q.status === query.status);
+        if (!allMatchStatus) return false;
+      }
+      return true;
     });
-    return questionGroups.map((questionGroup) => this.toResponse(questionGroup, []));
+
+    return filtered.map((questionGroup) =>
+      this.toResponse(questionGroup, questionGroup.questions ?? []),
+    );
   }
 
   async findOne(id: string): Promise<QuestionGroupResponseDto> {

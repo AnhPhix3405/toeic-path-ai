@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -28,6 +29,7 @@ import {
   ApiUpdateQuestionGroupDoc,
 } from './docs/question-groups.doc';
 import { CreateQuestionGroupDto } from './dto/request/create-question-group.dto';
+import { QueryQuestionGroupsDto } from './dto/request/query-question-groups.dto';
 import { UpdateQuestionGroupDto } from './dto/request/update-question-group.dto';
 import { QuestionGroupResponseDto } from './dto/response/question-group-response.dto';
 import { QuestionGroupsService } from './question-groups.service';
@@ -53,8 +55,8 @@ export class QuestionGroupsController {
   @Get()
   @ThrottlePolicy('questionsSearch')
   @ApiFindAllQuestionGroupsDoc()
-  findAll(): Promise<QuestionGroupResponseDto[]> {
-    return this.questionGroupsService.findAll();
+  findAll(@Query() query?: QueryQuestionGroupsDto): Promise<QuestionGroupResponseDto[]> {
+    return this.questionGroupsService.findAll(query);
   }
 
   @Get(':id')
