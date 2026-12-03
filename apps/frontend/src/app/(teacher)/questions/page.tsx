@@ -2,7 +2,6 @@
 
 import React, { Suspense } from "react";
 import { HelpCircle } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { QuestionFilters } from "@/features/questions/components/question-filters";
 import { QuestionTable } from "@/features/questions/components/question-table";
 import { useSyncFilterWithUrl } from "@/hooks/use-sync-filter-with-url";
@@ -13,7 +12,6 @@ function QuestionBankContent() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">

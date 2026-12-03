@@ -10,7 +10,6 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ExamPublishingPanel } from "@/features/exams/components/publishing/exam-publishing-panel";
 import { ExamSectionsConfigurator } from "@/features/exams/components/builder/exam-sections-configurator";
@@ -68,20 +67,26 @@ export default function ExamBuilderPage() {
   const [pickerSection, setPickerSection] = useState<ExamSectionItem | null>(
     null
   );
+  const [pickerPage, setPickerPage] = useState(1);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [pickerCodes, setPickerCodes] = useState<string[]>([]);
   const [isAutoGenOpen, setIsAutoGenOpen] = useState(false);
   const [autoGenError, setAutoGenError] = useState<string | null>(null);
   const [checklistError, setChecklistError] =
     useState<PublishChecklistErrorInfo | null>(null);
   const [isConflictOpen, setIsConflictOpen] = useState(false);
 
-  // Load published questions & question groups when picker modal is open
+  // Load published questions (server-side pagination + search + codes array) when picker modal is open
   const { data: publishedQuestionsData, isLoading: isQuestionsLoading } =
     useQuestions(
       pickerSection
         ? {
             status: "published",
             partId: pickerSection.partId,
-            limit: 50,
+            page: pickerPage,
+            limit: 20,
+            search: pickerSearch.trim() || undefined,
+            codes: pickerCodes.length > 0 ? pickerCodes : undefined,
           }
         : undefined
     );
@@ -147,7 +152,6 @@ export default function ExamBuilderPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       {/* Top Navigation & Refresh Bar (#1007) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -274,7 +278,12 @@ export default function ExamBuilderPage() {
       <ExamStructureWorkspace
         structure={structure}
         isMutating={isMutating}
-        onOpenQuestionPicker={(sec) => setPickerSection(sec)}
+        onOpenQuestionPicker={(sec) => {
+          setPickerPage(1);
+          setPickerSearch("");
+          setPickerCodes([]);
+          setPickerSection(sec);
+        }}
         onOpenAutoGenerate={() => {
           setAutoGenError(null);
           setIsAutoGenOpen(true);
@@ -317,7 +326,24 @@ export default function ExamBuilderPage() {
         availableQuestionGroups={questionGroupsData || []}
         isLoadingBank={isQuestionsLoading || isGroupsLoading}
         isSubmitting={addQuestionsMutation.isPending}
-        onClose={() => setPickerSection(null)}
+        serverPage={publishedQuestionsData?.page ?? pickerPage}
+        serverTotalPages={publishedQuestionsData?.totalPages ?? 1}
+        serverTotalItems={publishedQuestionsData?.total ?? 0}
+        onServerPageChange={(nextPage) => setPickerPage(nextPage)}
+        onServerSearchChange={(nextSearch) => {
+          setPickerSearch(nextSearch);
+          setPickerPage(1);
+        }}
+        onServerCodesChange={(nextCodes) => {
+          setPickerCodes(nextCodes);
+          setPickerPage(1);
+        }}
+        onClose={() => {
+          setPickerSection(null);
+          setPickerPage(1);
+          setPickerSearch("");
+          setPickerCodes([]);
+        }}
         onConfirmAdd={async (dto) => {
           try {
             await addQuestionsMutation.mutateAsync({
@@ -325,6 +351,9 @@ export default function ExamBuilderPage() {
               dto,
             });
             setPickerSection(null);
+            setPickerPage(1);
+            setPickerSearch("");
+            setPickerCodes([]);
           } catch (err: unknown) {
             handleApiError(err);
           }

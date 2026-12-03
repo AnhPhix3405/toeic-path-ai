@@ -3,7 +3,6 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ExternalLink } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ManageExamsFilters } from "@/features/exams/components/manage/manage-exams-filters";
 import { ManageExamsTable } from "@/features/exams/components/manage/manage-exams-table";
@@ -63,7 +62,6 @@ function ManageExamsContent() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div>

@@ -13,7 +13,6 @@ import {
   Play,
   ShieldCheck,
 } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ExamTypeBadge } from "@/features/exams/components/exam-badges";
 import { useExamOverview } from "@/hooks/use-exams";
@@ -53,7 +52,6 @@ export default function ExamOverviewPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <Breadcrumbs />
 
       <div className="flex items-center justify-between">
         <Button asChild variant="ghost" size="sm" className="rounded-xl text-xs">

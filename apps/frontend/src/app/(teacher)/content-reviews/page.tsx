@@ -3,7 +3,6 @@
 import React, { Suspense, useMemo, useState } from "react";
 import { CheckSquare, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { ReviewQueueFilters } from "@/features/questions/components/reviews/review-queue-filters";
 import { ReviewQueueTable } from "@/features/questions/components/reviews/review-queue-table";
 import { ReviewSplitWorkspace } from "@/features/questions/components/reviews/review-split-workspace";
@@ -61,7 +60,6 @@ function ContentReviewsContent() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-800">

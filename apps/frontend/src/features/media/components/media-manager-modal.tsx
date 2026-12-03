@@ -63,7 +63,7 @@ export function MediaManagerModal({
             {title}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Đính kèm các tệp âm thanh nghe TOEIC (Audio $\le$ 15MB) hoặc hình ảnh minh họa (Image $\le$ 5MB).
+            Đính kèm các tệp âm thanh nghe TOEIC (Audio ≤ 15MB) hoặc hình ảnh minh họa (Image ≤ 5MB).
           </DialogDescription>
 
           {/* Simple Tab Switcher */}

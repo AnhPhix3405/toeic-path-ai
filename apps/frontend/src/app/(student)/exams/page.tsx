@@ -3,7 +3,6 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Sliders } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { PublicExamsFilters } from "@/features/exams/components/catalog/public-exams-filters";
 import { PublicExamCardGrid } from "@/features/exams/components/catalog/public-exam-card-grid";
@@ -32,7 +31,6 @@ function PublicExamsContent() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div>

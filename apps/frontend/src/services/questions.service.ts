@@ -39,8 +39,17 @@ function unwrapResponse<T>(res: unknown): T {
 
 export const questionsService = {
   async getQuestions(params?: QueryQuestionsParams): Promise<PaginatedQuestions> {
+    const serializedParams = params
+      ? {
+          ...params,
+          codes:
+            params.codes && params.codes.length > 0
+              ? params.codes.join(",")
+              : undefined,
+        }
+      : undefined;
     const response = await apiClient.get<PaginatedQuestions>("/questions", {
-      params,
+      params: serializedParams,
     });
     return unwrapResponse<PaginatedQuestions>(response);
   },

@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Edit3, Loader2 } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { QuestionGroupForm } from "@/features/question-groups/components/question-group-form";
 import { useQuestionGroup } from "@/hooks/use-question-groups";
@@ -54,7 +53,6 @@ export default function EditQuestionGroupPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       <div className="flex items-center gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">

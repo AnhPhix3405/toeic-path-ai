@@ -85,6 +85,7 @@ export interface QuestionGroup {
 
 export interface QueryQuestionsParams {
   search?: string;
+  codes?: string[];
   partId?: string;
   topicIds?: string[];
   skillIds?: string[];

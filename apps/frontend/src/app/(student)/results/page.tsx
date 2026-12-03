@@ -3,7 +3,6 @@
 import React, { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Flag, History, Loader2 } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { useAttemptHistory } from "@/hooks/use-exam-attempts";
 import { useMyQuestionReports } from "@/hooks/use-question-reports";
 import {
@@ -62,7 +61,6 @@ function StudentResultsContent() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div>

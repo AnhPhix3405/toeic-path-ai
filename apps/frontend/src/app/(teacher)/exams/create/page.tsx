@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ExamForm } from "@/features/exams/components/manage/exam-form";
 import { useCreateExam } from "@/hooks/use-exams";
@@ -43,7 +42,6 @@ export default function CreateExamPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <Breadcrumbs />
 
       <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div className="flex items-center gap-3">

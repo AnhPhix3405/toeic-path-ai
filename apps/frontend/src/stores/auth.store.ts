@@ -56,6 +56,9 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       setToken: (token: string) => {
+        if (typeof document !== "undefined") {
+          document.cookie = `auth_token=${encodeURIComponent(token)}; path=/; max-age=604800; SameSite=Lax`;
+        }
         set({ token });
       },
 
@@ -92,6 +95,11 @@ export const useAuthStore = create<AuthStore>()(
         role: state.role,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.token && state?.user?.role) {
+          setAuthCookies(state.token, state.user.role);
+        }
+      },
     }
   )
 );

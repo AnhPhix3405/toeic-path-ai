@@ -85,7 +85,7 @@ export default function ProfilePage() {
                     </p>
                     <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
                       <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      <span>Thông tin được bảo vệ theo chuẩn mã hóa AES-256.</span>
+                      <span>Thông tin cá nhân của bạn luôn được bảo mật an toàn.</span>
                     </div>
                   </CardContent>
                 </Card>

@@ -81,9 +81,7 @@ export function QuestionPreviewCard({
             <div key={img.id} className="max-w-md mx-auto">
               <ImageLightbox
                 src={img.fileUrl}
-                fileName={img.fileName}
-                fileSize={img.fileSize}
-                showMetadataBadge
+                alt="Hình ảnh câu hỏi TOEIC"
               />
             </div>
           ))}

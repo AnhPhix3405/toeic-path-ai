@@ -165,6 +165,7 @@ export function ImageLightbox({
       {/* Lightbox Dialog Modal */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent
+          hideCloseButton
           className="max-w-[95vw] w-full max-h-[92vh] h-full p-0 overflow-hidden bg-background/95 backdrop-blur-md flex flex-col border-border/80 shadow-2xl rounded-2xl"
           role="dialog"
           aria-label="Xem chi tiết hình ảnh"

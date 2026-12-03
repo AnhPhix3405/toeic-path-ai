@@ -16,7 +16,6 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { CodeBadge } from "@/components/common/code-badge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -113,7 +112,6 @@ export default function QuestionDetailPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <Breadcrumbs />
 
       {/* Top Header Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">

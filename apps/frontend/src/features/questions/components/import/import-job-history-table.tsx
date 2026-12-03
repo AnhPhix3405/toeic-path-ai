@@ -44,6 +44,24 @@ export interface ImportJobHistoryTableProps {
   onSelectJob: (job: ImportJobDetail) => void;
 }
 
+function formatDateVN(isoDate?: string | null): string {
+  if (!isoDate) return "";
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatDateTimeVN(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  const hh = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
+
 function renderJobStatusBadge(status: ImportJobStatus) {
   switch (status) {
     case "completed":
@@ -154,8 +172,8 @@ export function ImportJobHistoryTable({
                 Lịch sử phiên Import
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Theo dõi các tệp đã tải lên, trạng thái xử lý hàng đợi và xem
-                báo cáo lỗi chi tiết
+                Theo dõi các tệp đã tải lên, tiến trình nhập liệu và xem báo cáo
+                lỗi chi tiết
               </p>
             </div>
           </div>
@@ -210,15 +228,13 @@ export function ImportJobHistoryTable({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="pending">Đang chờ (pending)</SelectItem>
-                <SelectItem value="processing">
-                  Đang xử lý (processing)
-                </SelectItem>
-                <SelectItem value="completed">Hoàn tất (completed)</SelectItem>
+                <SelectItem value="pending">Đang chờ</SelectItem>
+                <SelectItem value="processing">Đang xử lý</SelectItem>
+                <SelectItem value="completed">Hoàn tất</SelectItem>
                 <SelectItem value="partially_completed">
-                  Hoàn tất một phần (partially_completed)
+                  Hoàn tất một phần
                 </SelectItem>
-                <SelectItem value="failed">Thất bại (failed)</SelectItem>
+                <SelectItem value="failed">Thất bại</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -228,12 +244,13 @@ export function ImportJobHistoryTable({
               htmlFor="import-jobs-from-date"
               className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
             >
-              Từ ngày
+              Từ ngày {filter.from ? `(${formatDateVN(filter.from)})` : "(Ngày/Tháng/Năm)"}
             </label>
             <Input
               id="import-jobs-from-date"
               aria-label="Từ ngày"
               type="date"
+              lang="vi-VN"
               value={filter.from}
               onChange={(e) => filter.setFrom(e.target.value)}
               className="h-9 rounded-xl text-xs"
@@ -245,12 +262,13 @@ export function ImportJobHistoryTable({
               htmlFor="import-jobs-to-date"
               className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
             >
-              Đến ngày
+              Đến ngày {filter.to ? `(${formatDateVN(filter.to)})` : "(Ngày/Tháng/Năm)"}
             </label>
             <Input
               id="import-jobs-to-date"
               aria-label="Đến ngày"
               type="date"
+              lang="vi-VN"
               value={filter.to}
               onChange={(e) => filter.setTo(e.target.value)}
               className="h-9 rounded-xl text-xs"
@@ -384,7 +402,7 @@ export function ImportJobHistoryTable({
                   </TableCell>
 
                   <TableCell className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                    {new Date(job.createdAt).toLocaleString("vi-VN")}
+                    {formatDateTimeVN(job.createdAt)}
                   </TableCell>
 
                   <TableCell className="text-right">

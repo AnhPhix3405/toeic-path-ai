@@ -33,7 +33,6 @@ import {
   ExamStatusBadge,
   ExamTypeBadge,
 } from "@/features/exams/components/exam-badges";
-import { CodeBadge } from "@/components/common/code-badge";
 import { ExamDetail } from "@/types/exam";
 
 export interface ManageExamsTableProps {
@@ -184,14 +183,6 @@ export function ManageExamsTable({
                       >
                         {exam.title}
                       </Link>
-                      {exam.slug && (
-                        <div>
-                          <CodeBadge
-                            code={exam.slug}
-                            label="Slug đề thi"
-                          />
-                        </div>
-                      )}
                       {exam.description && (
                         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                           {exam.description}

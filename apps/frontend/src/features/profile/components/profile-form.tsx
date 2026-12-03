@@ -27,7 +27,7 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ profileData, className }: ProfileFormProps) {
-  const { profile, email, role, userId } = profileData;
+  const { profile, email, role } = profileData;
   const updateMutation = useUpdateProfile();
   const [apiError, setApiError] = React.useState<string | null>(null);
 
@@ -60,8 +60,23 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
   }, [defaultValues, reset]);
 
   const watchedGender = watch("gender");
+  const watchedBirthday = watch("birthday");
   const watchedBio = watch("bio") || "";
   const bioLength = watchedBio.length;
+
+  const formattedBirthdayVN = React.useMemo(() => {
+    if (!watchedBirthday) return "";
+    const parts = watchedBirthday.split("-");
+    if (parts.length !== 3) return watchedBirthday;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }, [watchedBirthday]);
+
+  const roleDisplayLabel =
+    role === "admin"
+      ? "Quản trị viên"
+      : role === "teacher"
+        ? "Giảng viên"
+        : "Học viên";
 
   const todayIsoDate = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
 
@@ -151,12 +166,13 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
                 >
                   <span>Ngày sinh</span>
                   <span className="text-[11px] font-normal text-muted-foreground">
-                    (Không ở tương lai)
+                    {formattedBirthdayVN ? formattedBirthdayVN : "Ngày/Tháng/Năm"}
                   </span>
                 </label>
                 <Input
                   id="birthday"
                   type="date"
+                  lang="vi-VN"
                   max={todayIsoDate}
                   disabled={isPending}
                   error={!!errors.birthday}
@@ -190,9 +206,9 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Chưa thiết lập</SelectItem>
-                    <SelectItem value="male">Nam (Male)</SelectItem>
-                    <SelectItem value="female">Nữ (Female)</SelectItem>
-                    <SelectItem value="other">Khác (Other)</SelectItem>
+                    <SelectItem value="male">Nam</SelectItem>
+                    <SelectItem value="female">Nữ</SelectItem>
+                    <SelectItem value="other">Khác</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.gender && (
@@ -298,24 +314,18 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
             Thông Tin Tài Khoản
           </CardTitle>
           <CardDescription>
-            Các thông tin định danh và bảo mật do hệ thống quản lý.
+            Thông tin đăng nhập và vai trò hiện tại của tài khoản.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="rounded-lg bg-muted/40 p-3 border border-border/40">
               <p className="text-muted-foreground font-medium mb-1">Địa chỉ Email</p>
               <p className="font-semibold text-foreground truncate">{email}</p>
             </div>
             <div className="rounded-lg bg-muted/40 p-3 border border-border/40">
-              <p className="text-muted-foreground font-medium mb-1">Vai trò hệ thống</p>
-              <p className="font-semibold text-foreground capitalize">{role}</p>
-            </div>
-            <div className="rounded-lg bg-muted/40 p-3 border border-border/40">
-              <p className="text-muted-foreground font-medium mb-1">Mã người dùng (User ID)</p>
-              <p className="font-mono text-muted-foreground truncate" title={userId}>
-                {userId}
-              </p>
+              <p className="text-muted-foreground font-medium mb-1">Vai trò</p>
+              <p className="font-semibold text-foreground">{roleDisplayLabel}</p>
             </div>
           </div>
         </CardContent>

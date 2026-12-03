@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { User, Settings, LogOut, ChevronDown, Check } from "lucide-react";
+import { User, Settings, LogOut, ChevronDown } from "lucide-react";
 import { UserRole } from "@/types/navigation";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
@@ -137,40 +137,6 @@ export function UserNav({
             >
               <Settings className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Cài đặt tài khoản</span>
-            </Link>
-          </div>
-
-          {/* Switch Role Preview Quick Links */}
-          <div className="border-t border-border/60 py-1">
-            <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Chuyển không gian
-            </div>
-            <Link
-              href="/dashboard"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs hover:bg-accent text-foreground transition-colors"
-              role="menuitem"
-            >
-              <span>Học viên (Student)</span>
-              {user.role === "student" && <Check className="h-3.5 w-3.5 text-primary" />}
-            </Link>
-            <Link
-              href="/teacher-dashboard"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs hover:bg-accent text-foreground transition-colors"
-              role="menuitem"
-            >
-              <span>Giảng viên (Teacher)</span>
-              {user.role === "teacher" && <Check className="h-3.5 w-3.5 text-primary" />}
-            </Link>
-            <Link
-              href="/admin-dashboard"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs hover:bg-accent text-foreground transition-colors"
-              role="menuitem"
-            >
-              <span>Quản trị viên (Admin)</span>
-              {user.role === "admin" && <Check className="h-3.5 w-3.5 text-primary" />}
             </Link>
           </div>
 

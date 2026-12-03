@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Edit2, Loader2, Sliders } from "lucide-react";
-import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ExamForm } from "@/features/exams/components/manage/exam-form";
 import { ExamConflictModal } from "@/features/exams/components/exam-conflict-modal";
@@ -90,7 +89,6 @@ export default function EditExamPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <Breadcrumbs />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div className="flex items-center gap-3">
