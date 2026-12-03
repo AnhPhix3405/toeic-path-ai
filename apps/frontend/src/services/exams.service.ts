@@ -1,10 +1,13 @@
 import apiClient from "./api-client";
+import { mediaService } from "./media.service";
+import type { PresignedUrlResult } from "@/types/media";
 import {
   AddExamQuestionsDto,
   AutoGenerateExamDto,
   ChangeExamStatusDto,
   ConfigureExamSectionsDto,
   CreateExamDto,
+  CreateFullAudioPresignedUrlDto,
   ExamDetail,
   ExamOverview,
   ExamPublishResult,
@@ -35,7 +38,55 @@ function unwrapResponse<T>(res: unknown): T {
   return res as T;
 }
 
+export const EXAM_FULL_AUDIO_MAX_SIZE_BYTES = 45 * 1024 * 1024; // 45 MB (dev default)
+
 export const examsService = {
+  /**
+   * 0. POST /api/v1/exams/full-audio/presigned-url (Full Test Audio Upload)
+   */
+  async createFullAudioPresignedUrl(
+    dto: CreateFullAudioPresignedUrlDto
+  ): Promise<PresignedUrlResult> {
+    const response = await apiClient.post<PresignedUrlResult>(
+      "/exams/full-audio/presigned-url",
+      dto
+    );
+    return unwrapResponse<PresignedUrlResult>(response);
+  },
+
+  /**
+   * Upload Full Test Audio directly to Cloud Storage via Presigned URL and return publicUrl.
+   */
+  async uploadFullAudio(
+    file: File,
+    onProgress?: (percent: number) => void
+  ): Promise<string> {
+    const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
+    const mimeType =
+      ext === ".wav"
+        ? "audio/wav"
+        : ext === ".mp3"
+          ? "audio/mpeg"
+          : file.type || "audio/mpeg";
+
+    const presigned = await this.createFullAudioPresignedUrl({
+      fileName: file.name,
+      mimeType,
+      fileSize: file.size,
+    });
+
+    await mediaService.uploadDirectToStorage(presigned.uploadUrl, file, {
+      httpMethod: presigned.httpMethod,
+      headers: {
+        ...presigned.requiredHeaders,
+        "Content-Type": mimeType,
+      },
+      onProgress,
+    });
+
+    return presigned.publicUrl;
+  },
+
   /**
    * 1. POST /api/v1/exams (UC16)
    */

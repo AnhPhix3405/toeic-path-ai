@@ -57,19 +57,29 @@ export function AudioPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [prevSrc, setPrevSrc] = useState(src);
+
+  if (src !== prevSrc) {
+    setPrevSrc(src);
+    setHasError(false);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setIsLoading(false);
+  }
 
   const currentSpeed = PLAYBACK_SPEEDS[playbackSpeedIndex];
   const speedLabel = formatSpeed(currentSpeed);
 
   // Cleanup audio element on unmount or src change to prevent memory leaks (PM Point 2)
   useEffect(() => {
+    if (hasError) return;
     const audio = audioRef.current;
     if (!audio) return;
 
-    setHasError(false);
-
     if (src && audio.src !== src) {
       audio.src = src;
+      audio.load();
     }
     audio.playbackRate = currentSpeed;
 
@@ -136,7 +146,7 @@ export function AudioPlayer({
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
     };
-  }, [src, currentSpeed, onError]);
+  }, [src, currentSpeed, onError, hasError]);
 
   const togglePlay = useCallback(async () => {
     const audio = audioRef.current;

@@ -30,6 +30,7 @@ export interface ExamDetail {
   isShuffledQuestions: boolean;
   isShuffledOptions: boolean;
   scoreConversionType: ScoreConversionType;
+  fullAudioUrl?: string | null;
   status: ExamStatus;
   publishedAt: string | null;
   version: number;
@@ -145,6 +146,13 @@ export interface CreateExamDto {
   isShuffledQuestions?: boolean;
   isShuffledOptions?: boolean;
   scoreConversionType?: ScoreConversionType;
+  fullAudioUrl?: string | null;
+}
+
+export interface CreateFullAudioPresignedUrlDto {
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
 }
 
 export interface UpdateExamDto extends Partial<CreateExamDto> {

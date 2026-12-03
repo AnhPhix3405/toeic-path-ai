@@ -96,8 +96,33 @@ export const examFormSchema = z
     scoreConversionType: z
       .enum(["DEFAULT_ETS", "CUSTOM", "RAW_PERCENTAGE"])
       .default("DEFAULT_ETS"),
+    fullAudioUrl: z.string().optional(),
   })
   .superRefine((val, ctx) => {
+    if (val.fullAudioUrl && val.fullAudioUrl.trim()) {
+      const trimmed = val.fullAudioUrl.trim();
+      if (val.type !== "full_test") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["fullAudioUrl"],
+          message: "File Audio Full đề chỉ áp dụng cho đề thi loại Full Test.",
+        });
+      } else {
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            throw new Error("invalid protocol");
+          }
+        } catch {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["fullAudioUrl"],
+            message:
+              "Đường dẫn Audio Full đề phải là URL hợp lệ (bắt đầu bằng http:// hoặc https://).",
+          });
+        }
+      }
+    }
     if (val.openAt && val.closeAt) {
       const openTime = new Date(val.openAt).getTime();
       const closeTime = new Date(val.closeAt).getTime();
@@ -128,6 +153,7 @@ export type ExamFormValues = {
   isShuffledQuestions: boolean;
   isShuffledOptions: boolean;
   scoreConversionType: ScoreConversionType;
+  fullAudioUrl?: string;
 };
 
 export function buildCreateExamPayload(values: ExamFormValues): CreateExamDto {
@@ -165,6 +191,9 @@ export function buildCreateExamPayload(values: ExamFormValues): CreateExamDto {
   }
   if (values.closeAt && values.closeAt.trim()) {
     dto.closeAt = new Date(values.closeAt).toISOString();
+  }
+  if (values.type === "full_test" && values.fullAudioUrl?.trim()) {
+    dto.fullAudioUrl = values.fullAudioUrl.trim();
   }
 
   return dto;
@@ -214,6 +243,11 @@ export function buildUpdateExamPayload(
       Number(values.passingScore) >= 0
     ) {
       dto.passingScore = Number(values.passingScore);
+    }
+    if (values.type === "full_test") {
+      dto.fullAudioUrl = values.fullAudioUrl?.trim() || null;
+    } else {
+      dto.fullAudioUrl = null;
     }
   }
 

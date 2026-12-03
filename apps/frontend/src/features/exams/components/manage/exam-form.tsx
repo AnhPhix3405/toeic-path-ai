@@ -1,14 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   AlertCircle,
+  Headphones,
+  Link2,
   Loader2,
   Lock,
   Save,
+  Trash2,
+  UploadCloud,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { AudioPlayer } from "@/features/media/components/audio-player";
+import {
+  EXAM_FULL_AUDIO_MAX_SIZE_BYTES,
+  examsService,
+} from "@/services/exams.service";
 import {
   ExamDetail,
   ExamType,
@@ -68,15 +78,76 @@ export function ExamForm({
     isShuffledOptions: initialExam?.isShuffledOptions ?? false,
     scoreConversionType:
       initialExam?.scoreConversionType || "DEFAULT_ETS",
+    fullAudioUrl: initialExam?.fullAudioUrl || "",
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [audioInputMode, setAudioInputMode] = useState<"upload" | "url">(
+    initialExam?.fullAudioUrl ? "url" : "upload"
+  );
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const audioFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFullAudioFileSelect = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
+    if (ext !== ".mp3" && ext !== ".wav") {
+      setFieldErrors((prev) => ({
+        ...prev,
+        fullAudioUrl: "Chỉ hỗ trợ tệp âm thanh định dạng .mp3 hoặc .wav.",
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > EXAM_FULL_AUDIO_MAX_SIZE_BYTES) {
+      const maxMb = Math.round(EXAM_FULL_AUDIO_MAX_SIZE_BYTES / (1024 * 1024));
+      setFieldErrors((prev) => ({
+        ...prev,
+        fullAudioUrl: `Kích thước tệp vượt quá giới hạn tối đa ${maxMb} MB.`,
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.fullAudioUrl;
+      return next;
+    });
+
+    setIsUploadingAudio(true);
+    setUploadProgress(0);
+    try {
+      const publicUrl = await examsService.uploadFullAudio(file, (pct) => {
+        setUploadProgress(pct);
+      });
+      setValues((prev) => ({ ...prev, fullAudioUrl: publicUrl }));
+      toast.success("Tải lên tệp Audio Full đề thành công!");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Không thể tải tệp Audio Full đề lên máy chủ lưu trữ.";
+      setFieldErrors((prev) => ({ ...prev, fullAudioUrl: msg }));
+      toast.error(msg);
+    } finally {
+      setIsUploadingAudio(false);
+      e.target.value = "";
+    }
+  };
 
   const handleTypeChange = (nextType: ExamType) => {
     if (isClosedLocked) return;
     setValues((prev) => ({
       ...prev,
       type: nextType,
+      fullAudioUrl: nextType === "full_test" ? prev.fullAudioUrl : "",
       durationMinutes:
         nextType === "full_test"
           ? 120
@@ -406,6 +477,161 @@ export function ExamForm({
           )}
         </div>
       </div>
+
+      {/* Full Test Audio Upload or Direct URL (Only for full_test) */}
+      {values.type === "full_test" && (
+        <div className="p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Headphones className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  File Audio Full Đề (Chỉ áp dụng cho Full Test)
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tải tệp .mp3 / .wav (tối đa 45MB) hoặc gán trực tiếp đường dẫn URL.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 self-start sm:self-auto">
+              <button
+                type="button"
+                disabled={isClosedLocked || isUploadingAudio}
+                onClick={() => setAudioInputMode("upload")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  audioInputMode === "upload"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+              >
+                <UploadCloud className="w-3.5 h-3.5" />
+                Tải file lên
+              </button>
+              <button
+                type="button"
+                disabled={isClosedLocked || isUploadingAudio}
+                onClick={() => setAudioInputMode("url")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  audioInputMode === "url"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                }`}
+              >
+                <Link2 className="w-3.5 h-3.5" />
+                Gán URL
+              </button>
+            </div>
+          </div>
+
+          {audioInputMode === "upload" ? (
+            <div className="space-y-2">
+              <input
+                ref={audioFileInputRef}
+                type="file"
+                accept=".mp3,.wav,audio/mpeg,audio/wav"
+                disabled={isClosedLocked || isUploadingAudio}
+                onChange={handleFullAudioFileSelect}
+                className="hidden"
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isClosedLocked || isUploadingAudio}
+                  onClick={() => audioFileInputRef.current?.click()}
+                  className="rounded-xl text-xs cursor-pointer bg-white dark:bg-slate-900"
+                >
+                  {isUploadingAudio ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      Đang tải lên... {uploadProgress}%
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-3.5 h-3.5 mr-1.5" />
+                      Chọn tệp Audio Full đề (.mp3 / .wav · ≤ 45MB)
+                    </>
+                  )}
+                </Button>
+                {isUploadingAudio && (
+                  <div className="flex-1 min-w-[140px] h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-200"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="exam-full-audio-url-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Đường dẫn URL file Audio Full đề
+              </label>
+              <Input
+                id="exam-full-audio-url-input"
+                type="url"
+                disabled={isClosedLocked}
+                value={values.fullAudioUrl || ""}
+                onChange={(e) =>
+                  setValues((prev) => ({ ...prev, fullAudioUrl: e.target.value }))
+                }
+                placeholder="https://.../full-test-listening.mp3"
+                className="rounded-xl bg-white dark:bg-slate-900"
+              />
+            </div>
+          )}
+
+          {fieldErrors.fullAudioUrl && (
+            <p
+              role="alert"
+              className="text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              {fieldErrors.fullAudioUrl}
+            </p>
+          )}
+
+          {values.fullAudioUrl?.trim() && (
+            <div className="space-y-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/40">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 truncate">
+                  URL hiện tại: {values.fullAudioUrl}
+                </span>
+                {!isClosedLocked && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setValues((prev) => ({ ...prev, fullAudioUrl: "" }))
+                    }
+                    className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 mr-1" />
+                    Gỡ audio
+                  </Button>
+                )}
+              </div>
+              {/^https?:\/\/\S+/i.test(values.fullAudioUrl.trim()) && (
+                <AudioPlayer
+                  key={values.fullAudioUrl.trim()}
+                  src={values.fullAudioUrl.trim()}
+                  fileName="Audio Full Test"
+                  variant="compact"
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Toggles: allowPartPractice, isShuffledQuestions, isShuffledOptions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
