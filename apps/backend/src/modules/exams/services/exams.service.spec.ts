@@ -391,4 +391,56 @@ describe('ExamsService', () => {
       expect(mockExam.deletedAt).toBeDefined();
     });
   });
+
+  describe('fullAudioUrl & createFullAudioPresignedUrl', () => {
+    it('should reject fullAudioUrl when creating a mini_test exam', async () => {
+      await expect(
+        service.create(
+          {
+            title: 'Mini Test With Audio',
+            type: ExamType.MINI_TEST,
+            durationMinutes: 30,
+            fullAudioUrl: 'https://storage.example.com/full.mp3',
+          },
+          mockTeacher,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should generate presigned URL for valid Full Test audio <= 45MB and reject > 45MB', async () => {
+      const mockStorage = {
+        createPresignedUploadUrl: jest.fn().mockResolvedValue({
+          uploadUrl: 'https://storage.example.com/upload',
+          storageKey: 'exams/full-audio/user-1/file.mp3',
+          publicUrl: 'https://storage.example.com/public/file.mp3',
+          expiresInSeconds: 900,
+          httpMethod: 'PUT',
+          requiredHeaders: { 'Content-Type': 'audio/mpeg' },
+        }),
+      };
+
+      const serviceWithStorage = new ExamsService(
+        examRepo,
+        sectionRepo,
+        partRepo,
+        dataSource,
+        mockStorage as any,
+      );
+
+      const res = await serviceWithStorage.createFullAudioPresignedUrl(mockTeacher.id, {
+        fileName: 'ets-full-test.mp3',
+        mimeType: 'audio/mpeg',
+        fileSize: 40 * 1024 * 1024,
+      });
+      expect(res.publicUrl).toBe('https://storage.example.com/public/file.mp3');
+
+      await expect(
+        serviceWithStorage.createFullAudioPresignedUrl(mockTeacher.id, {
+          fileName: 'too-big.mp3',
+          mimeType: 'audio/mpeg',
+          fileSize: 46 * 1024 * 1024,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
 });

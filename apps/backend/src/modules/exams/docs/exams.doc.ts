@@ -12,8 +12,10 @@ import {
 } from '@nestjs/swagger';
 import { ApiAuthDoc } from '../../../common/decorators/swagger';
 import { CreateExamDto } from '../dto/request/create-exam.dto';
+import { CreateFullAudioPresignedUrlDto } from '../dto/request/create-full-audio-presigned-url.dto';
 import { UpdateExamDto } from '../dto/request/update-exam.dto';
 import { ExamDetailResponseDto } from '../dto/response/exam-detail-response.dto';
+import { PresignedUrlResponseDto } from '../../media/dto/response/presigned-url-response.dto';
 
 export function ApiExamsControllerDoc() {
   return applyDecorators(
@@ -22,6 +24,22 @@ export function ApiExamsControllerDoc() {
       forbiddenDescription: 'Authenticated user has an unsupported role or does not own the exam',
     }),
     ApiTooManyRequestsResponse({ description: 'Rate limit exceeded' }),
+  );
+}
+
+export function ApiCreateFullAudioPresignedUrlDoc() {
+  return applyDecorators(
+    ApiOperation({
+      summary:
+        'Xin Presigned URL tải lên tệp Audio Full đề (Chỉ dành cho Full Test, tối đa 45MB ở dev)',
+      description:
+        'Trả về uploadUrl để Frontend tải tệp .mp3/.wav trực tiếp lên Storage và publicUrl để gán vào trường fullAudioUrl của đề thi Full Test.',
+    }),
+    ApiBody({ type: CreateFullAudioPresignedUrlDto }),
+    ApiCreatedResponse({ type: PresignedUrlResponseDto }),
+    ApiBadRequestResponse({
+      description: 'Định dạng tệp không hợp lệ hoặc vượt quá giới hạn dung lượng (45MB)',
+    }),
   );
 }
 

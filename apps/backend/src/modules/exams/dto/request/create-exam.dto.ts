@@ -8,10 +8,12 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { ExamType } from '../../enums/exam-type.enum';
 import { ScoreConversionType } from '../../enums/score-conversion-type.enum';
@@ -130,4 +132,17 @@ export class CreateExamDto {
   @IsOptional()
   @IsEnum(ScoreConversionType)
   scoreConversionType?: ScoreConversionType;
+
+  @ApiPropertyOptional({
+    description:
+      'Đường dẫn URL file Audio Full đề (chỉ áp dụng cho đề thi loại full_test, định dạng http/https)',
+    example: 'https://storage.example.com/exams/full-audio/ets-2026-test-01.mp3',
+    nullable: true,
+    maxLength: 2048,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  fullAudioUrl?: string | null;
 }

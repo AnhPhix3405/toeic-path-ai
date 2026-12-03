@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { StorageModule } from '../storage/storage.module';
 import { Exam } from './entities/exam.entity';
 import { ExamSection } from './entities/exam-section.entity';
 import { ExamQuestion } from './entities/exam-question.entity';
@@ -19,6 +20,7 @@ import { ExamsCatalogController } from './controllers/exams-catalog.controller';
 
 @Module({
   imports: [
+    StorageModule,
     TypeOrmModule.forFeature([
       Exam,
       ExamSection,

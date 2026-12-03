@@ -72,6 +72,13 @@ export class ExamDetailResponseDto {
   @ApiProperty({ enum: ScoreConversionType, example: ScoreConversionType.DEFAULT_ETS })
   scoreConversionType!: ScoreConversionType;
 
+  @ApiPropertyOptional({
+    description: 'Đường dẫn URL file Audio Full đề (chỉ áp dụng cho đề thi loại full_test)',
+    example: 'https://storage.example.com/exams/full-audio/ets-2026-test-01.mp3',
+    nullable: true,
+  })
+  fullAudioUrl!: string | null;
+
   @ApiProperty({ enum: ExamStatus, example: ExamStatus.DRAFT })
   status!: ExamStatus;
 

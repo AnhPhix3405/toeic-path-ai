@@ -172,6 +172,7 @@ export class ExamsCatalogService {
       isShuffledQuestions: exam.isShuffledQuestions,
       isShuffledOptions: exam.isShuffledOptions,
       scoreConversionType: exam.scoreConversionType,
+      fullAudioUrl: exam.fullAudioUrl ?? null,
       status: exam.status,
       publishedAt: exam.publishedAt,
       version: exam.version,

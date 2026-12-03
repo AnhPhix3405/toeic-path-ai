@@ -4,6 +4,11 @@ export const MEDIA_LIMITS = {
     ALLOWED_MIME_TYPES: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav'],
     ALLOWED_EXTENSIONS: ['.mp3', '.wav'],
   },
+  EXAM_FULL_AUDIO: {
+    MAX_SIZE_BYTES: Number(process.env.EXAM_FULL_AUDIO_MAX_SIZE_BYTES ?? 45 * 1024 * 1024), // 45 MB (dev default)
+    ALLOWED_MIME_TYPES: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav'],
+    ALLOWED_EXTENSIONS: ['.mp3', '.wav'],
+  },
   IMAGE: {
     MAX_SIZE_BYTES: 5 * 1024 * 1024, // 5 MB
     ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png', 'image/webp'],

@@ -20,14 +20,17 @@ import { ThrottlePolicy } from '../../../common/rate-limit/decorators/throttle-p
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-user.interface';
 import {
   ApiCreateExamDoc,
+  ApiCreateFullAudioPresignedUrlDoc,
   ApiDeleteExamDoc,
   ApiExamsControllerDoc,
   ApiGetExamManageDoc,
   ApiUpdateExamDoc,
 } from '../docs/exams.doc';
 import { CreateExamDto } from '../dto/request/create-exam.dto';
+import { CreateFullAudioPresignedUrlDto } from '../dto/request/create-full-audio-presigned-url.dto';
 import { UpdateExamDto } from '../dto/request/update-exam.dto';
 import { ExamDetailResponseDto } from '../dto/response/exam-detail-response.dto';
+import { PresignedUrlResponseDto } from '../../media/dto/response/presigned-url-response.dto';
 import { ExamsService } from '../services/exams.service';
 
 @ApiTags('Exams')
@@ -37,6 +40,16 @@ import { ExamsService } from '../services/exams.service';
 @Controller('exams')
 export class ExamsController {
   constructor(private readonly examsService: ExamsService) {}
+
+  @Post('full-audio/presigned-url')
+  @ThrottlePolicy('examsMutate')
+  @ApiCreateFullAudioPresignedUrlDoc()
+  async createFullAudioPresignedUrl(
+    @Body() dto: CreateFullAudioPresignedUrlDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<PresignedUrlResponseDto> {
+    return this.examsService.createFullAudioPresignedUrl(user.id, dto);
+  }
 
   @Post()
   @ThrottlePolicy('examsMutate')

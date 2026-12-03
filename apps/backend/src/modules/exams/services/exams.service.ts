@@ -2,16 +2,26 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { randomUUID } from 'node:crypto';
+import { extname } from 'node:path';
+import { MEDIA_LIMITS } from '../../../config/media.config';
+import { STORAGE_SERVICE } from '../../storage/storage.constants';
+import type { StorageService } from '../../storage/interfaces/storage-service.interface';
+import { PresignedUrlResponseDto } from '../../media/dto/response/presigned-url-response.dto';
 import { Exam } from '../entities/exam.entity';
 import { ExamSection } from '../entities/exam-section.entity';
 import { ToeicPart } from '../../questions/entities/toeic-part.entity';
 import { CreateExamDto } from '../dto/request/create-exam.dto';
+import { CreateFullAudioPresignedUrlDto } from '../dto/request/create-full-audio-presigned-url.dto';
 import { UpdateExamDto } from '../dto/request/update-exam.dto';
 import { ExamDetailResponseDto } from '../dto/response/exam-detail-response.dto';
 import { ExamType } from '../enums/exam-type.enum';
@@ -42,13 +52,78 @@ export class ExamsService {
     @InjectRepository(ToeicPart)
     private readonly partRepo: Repository<ToeicPart>,
     private readonly dataSource: DataSource,
+    @Optional()
+    @Inject(STORAGE_SERVICE)
+    private readonly storageService?: StorageService,
   ) {}
+
+  async createFullAudioPresignedUrl(
+    userId: string,
+    dto: CreateFullAudioPresignedUrlDto,
+  ): Promise<PresignedUrlResponseDto> {
+    if (!this.storageService) {
+      throw new ServiceUnavailableException('Dịch vụ lưu trữ chưa được cấu hình.');
+    }
+
+    const { MAX_SIZE_BYTES, ALLOWED_MIME_TYPES, ALLOWED_EXTENSIONS } = MEDIA_LIMITS.EXAM_FULL_AUDIO;
+    const normalizedMime = dto.mimeType.toLowerCase();
+    const ext = extname(dto.fileName).toLowerCase();
+
+    if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(normalizedMime)) {
+      throw new BadRequestException({
+        code: 'ERR_INVALID_FULL_AUDIO_MIME',
+        message: `Định dạng MIME "${dto.mimeType}" không hợp lệ. Chỉ chấp nhận MP3 hoặc WAV.`,
+      });
+    }
+
+    if (ext && !(ALLOWED_EXTENSIONS as readonly string[]).includes(ext)) {
+      throw new BadRequestException({
+        code: 'ERR_INVALID_FULL_AUDIO_EXT',
+        message: `Phần mở rộng "${ext}" không hợp lệ. Chỉ chấp nhận tệp .mp3 hoặc .wav.`,
+      });
+    }
+
+    if (dto.fileSize <= 0 || dto.fileSize > MAX_SIZE_BYTES) {
+      const maxMb = Math.round(MAX_SIZE_BYTES / (1024 * 1024));
+      throw new BadRequestException({
+        code: 'ERR_FULL_AUDIO_TOO_LARGE',
+        message: `Kích thước tệp Audio Full đề vượt quá giới hạn cho phép (${maxMb} MB).`,
+      });
+    }
+
+    const finalExt = ext || (normalizedMime.includes('wav') ? '.wav' : '.mp3');
+    const storageKey = `exams/full-audio/${userId}/${randomUUID()}${finalExt}`;
+
+    const presigned = await this.storageService.createPresignedUploadUrl({
+      storageKey,
+      mimeType: dto.mimeType,
+      fileSizeBytes: dto.fileSize,
+      expiresInSeconds: MEDIA_LIMITS.PRESIGNED_URL_TTL_SECONDS,
+    });
+
+    return {
+      uploadUrl: presigned.uploadUrl,
+      storageKey: presigned.storageKey,
+      publicUrl: presigned.publicUrl,
+      expiresInSeconds: presigned.expiresInSeconds,
+      httpMethod: presigned.httpMethod,
+      requiredHeaders: presigned.requiredHeaders,
+    };
+  }
 
   async create(dto: CreateExamDto, user: AuthenticatedUser): Promise<ExamDetailResponseDto> {
     if (dto.closeAt && dto.openAt && new Date(dto.closeAt) <= new Date(dto.openAt)) {
       throw new BadRequestException({
         message: 'Thời điểm đóng thi phải sau thời điểm mở thi.',
         code: 'ERR_INVALID_SCHEDULE_TIME',
+      });
+    }
+
+    const normalizedFullAudioUrl = dto.fullAudioUrl?.trim() || null;
+    if (normalizedFullAudioUrl && dto.type !== ExamType.FULL_TEST) {
+      throw new BadRequestException({
+        message: 'File Audio Full đề chỉ áp dụng cho đề thi loại Full Test.',
+        code: 'ERR_FULL_AUDIO_ONLY_FOR_FULL_TEST',
       });
     }
 
@@ -73,6 +148,7 @@ export class ExamsService {
             isShuffledQuestions: dto.isShuffledQuestions ?? false,
             isShuffledOptions: dto.isShuffledOptions ?? false,
             scoreConversionType: dto.scoreConversionType ?? ScoreConversionType.DEFAULT_ETS,
+            fullAudioUrl: normalizedFullAudioUrl,
             status: ExamStatus.DRAFT,
             version: 1,
             createdBy: user.id,
@@ -181,6 +257,7 @@ export class ExamsService {
         'isShuffledOptions',
         'scoreConversionType',
         'allowPartPractice',
+        'fullAudioUrl',
       ];
       const hasLockedField = lockedFields.some((field) => dto[field] !== undefined);
       if (hasLockedField) {
@@ -232,6 +309,19 @@ export class ExamsService {
       if (dto.isShuffledQuestions !== undefined) exam.isShuffledQuestions = dto.isShuffledQuestions;
       if (dto.isShuffledOptions !== undefined) exam.isShuffledOptions = dto.isShuffledOptions;
       if (dto.scoreConversionType !== undefined) exam.scoreConversionType = dto.scoreConversionType;
+
+      if (dto.fullAudioUrl !== undefined) {
+        const normalizedUrl = dto.fullAudioUrl?.trim() || null;
+        if (normalizedUrl && exam.type !== ExamType.FULL_TEST) {
+          throw new BadRequestException({
+            message: 'File Audio Full đề chỉ áp dụng cho đề thi loại Full Test.',
+            code: 'ERR_FULL_AUDIO_ONLY_FOR_FULL_TEST',
+          });
+        }
+        exam.fullAudioUrl = normalizedUrl;
+      } else if (dto.type !== undefined && dto.type !== ExamType.FULL_TEST) {
+        exam.fullAudioUrl = null;
+      }
     }
 
     if (dto.openAt !== undefined) exam.openAt = effectiveOpenAt;
@@ -399,6 +489,7 @@ export class ExamsService {
       isShuffledQuestions: exam.isShuffledQuestions,
       isShuffledOptions: exam.isShuffledOptions,
       scoreConversionType: exam.scoreConversionType,
+      fullAudioUrl: exam.fullAudioUrl ?? null,
       status: exam.status,
       publishedAt: exam.publishedAt,
       version: exam.version,

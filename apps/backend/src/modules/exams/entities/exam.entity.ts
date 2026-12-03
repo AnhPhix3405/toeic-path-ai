@@ -69,6 +69,9 @@ export class Exam {
   })
   scoreConversionType!: ScoreConversionType;
 
+  @Column({ name: 'full_audio_url', type: 'text', nullable: true })
+  fullAudioUrl!: string | null;
+
   @Column({ type: 'enum', enum: ExamStatus, default: ExamStatus.DRAFT })
   status!: ExamStatus;
 
