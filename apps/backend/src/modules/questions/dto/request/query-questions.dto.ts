@@ -39,6 +39,17 @@ export class QueryQuestionsDto {
   @IsString()
   search?: string;
 
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Filter by array of question codes (e.g. Q-00001, Q-00002) or question UUIDs (comma-separated string or array).',
+  })
+  @Transform(TransformStringArray)
+  @IsOptional()
+  @IsString({ each: true })
+  @ArrayUnique()
+  codes?: string[];
+
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()

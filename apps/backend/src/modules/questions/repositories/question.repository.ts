@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, In, Repository } from 'typeorm';
 import { Question } from '../entities/question.entity';
 import type { QueryQuestionsDto } from '../dto/request/query-questions.dto';
+import { isUuidIdentifier } from '../../../common/utils/identifier.util';
 
 @Injectable()
 export class QuestionRepository extends Repository<Question> {
@@ -19,6 +20,25 @@ export class QuestionRepository extends Repository<Question> {
         "(COALESCE(q.questionCode, '') ILIKE :search OR COALESCE(q.content, '') ILIKE :search OR COALESCE(q.explanation, '') ILIKE :search)",
         { search: `%${sanitized}%` },
       );
+    }
+
+    if (dto.codes && dto.codes.length > 0) {
+      const uuidIds = dto.codes.filter((item) => isUuidIdentifier(item));
+      const textCodes = dto.codes
+        .filter((item) => !isUuidIdentifier(item))
+        .map((item) => item.trim().toUpperCase())
+        .filter((item) => item.length > 0);
+
+      if (uuidIds.length > 0 && textCodes.length > 0) {
+        qb.andWhere('(q.id IN (:...uuidIds) OR UPPER(q.questionCode) IN (:...textCodes))', {
+          uuidIds,
+          textCodes,
+        });
+      } else if (uuidIds.length > 0) {
+        qb.andWhere('q.id IN (:...uuidIds)', { uuidIds });
+      } else if (textCodes.length > 0) {
+        qb.andWhere('UPPER(q.questionCode) IN (:...textCodes)', { textCodes });
+      }
     }
 
     if (dto.partId) {
