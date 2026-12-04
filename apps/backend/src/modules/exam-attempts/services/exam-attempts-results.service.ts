@@ -5,13 +5,16 @@ import {
   Injectable,
   InternalServerErrorException,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { Exam } from '../../exams/entities/exam.entity';
 import { ScoreConversionType } from '../../exams/enums/score-conversion-type.enum';
 import { QuestionGroup } from '../../question-groups/entities/question-group.entity';
 import { Question } from '../../questions/entities/question.entity';
+import { MediaResource } from '../../questions/entities/media-resource.entity';
+import { MediaResourceType } from '../../questions/enums/media-resource-type.enum';
 import { QueryAttemptHistoryDto } from '../dto/request/query-attempt-history.dto';
 import { QueryAttemptReviewDto } from '../dto/request/query-attempt-review.dto';
 import {
@@ -80,6 +83,9 @@ export class ExamAttemptsResultsService {
     private readonly questionRepository: Repository<Question>,
     @InjectRepository(QuestionGroup)
     private readonly questionGroupRepository: Repository<QuestionGroup>,
+    @Optional()
+    @InjectRepository(MediaResource)
+    private readonly mediaResourceRepository?: Repository<MediaResource>,
   ) {}
 
   async getAttemptResult(
@@ -335,6 +341,37 @@ export class ExamAttemptsResultsService {
       }
     }
 
+    const questionMediaMap = new Map<string, { imageUrl?: string; audioUrl?: string }>();
+    const groupMediaMap = new Map<string, { imageUrl?: string; audioUrl?: string }>();
+    if (this.mediaResourceRepository) {
+      const whereConditions: FindOptionsWhere<MediaResource>[] = [];
+      if (questionIds.length > 0) {
+        whereConditions.push({ questionId: In(questionIds), isDeleted: false });
+      }
+      if (groupIds.length > 0) {
+        whereConditions.push({ questionGroupId: In(groupIds), isDeleted: false });
+      }
+      if (whereConditions.length > 0) {
+        const mediaRows = await this.mediaResourceRepository.find({ where: whereConditions });
+        for (const m of mediaRows) {
+          const url = m.fileUrl?.trim();
+          if (!url || m.isDeleted) continue;
+          if (m.questionId) {
+            const cur = questionMediaMap.get(m.questionId) ?? {};
+            if (m.resourceType === MediaResourceType.IMAGE && !cur.imageUrl) cur.imageUrl = url;
+            if (m.resourceType === MediaResourceType.AUDIO && !cur.audioUrl) cur.audioUrl = url;
+            questionMediaMap.set(m.questionId, cur);
+          }
+          if (m.questionGroupId) {
+            const cur = groupMediaMap.get(m.questionGroupId) ?? {};
+            if (m.resourceType === MediaResourceType.IMAGE && !cur.imageUrl) cur.imageUrl = url;
+            if (m.resourceType === MediaResourceType.AUDIO && !cur.audioUrl) cur.audioUrl = url;
+            groupMediaMap.set(m.questionGroupId, cur);
+          }
+        }
+      }
+    }
+
     // Step B (PMR 030): Compute filterCounts on partScopedQuestions BEFORE applying query.filter
     const filterCounts: ReviewFilterCountsDto = {
       all: 0,
@@ -373,6 +410,7 @@ export class ExamAttemptsResultsService {
       }
 
       const liveQ = liveQuestionMap.get(q.id);
+      const fallbackQMedia = questionMediaMap.get(q.id);
 
       const itemDto = new QuestionReviewItemDto();
       itemDto.id = q.id;
@@ -381,8 +419,8 @@ export class ExamAttemptsResultsService {
       itemDto.originalQuestionNumber = q.originalQuestionNumber ?? null;
       itemDto.questionGroupId = q.questionGroupId ?? q.questionGroup?.id ?? null;
       itemDto.content = q.content ?? null;
-      itemDto.audioUrl = q.audioUrl ?? null;
-      itemDto.imageUrl = q.imageUrl ?? null;
+      itemDto.audioUrl = q.audioUrl ?? fallbackQMedia?.audioUrl ?? null;
+      itemDto.imageUrl = q.imageUrl ?? fallbackQMedia?.imageUrl ?? null;
       itemDto.transcript = liveQ?.transcript ?? q.transcript ?? null;
       // PMR 027: Preserve shuffled option order & labels A-D from Snapshot and attach isCorrect
       itemDto.options = (q.options || []).map((opt) => ({
@@ -430,14 +468,15 @@ export class ExamAttemptsResultsService {
       if (gId && !groupDtoMap.has(gId)) {
         const snapGroup = raw.questionGroup;
         const liveGroup = liveGroupMap.get(gId);
+        const fallbackGroupMedia = groupMediaMap.get(gId);
         const isListeningGroup = raw.partNumber === 3 || raw.partNumber === 4;
 
         groupDtoMap.set(gId, {
           id: gId,
           title: liveGroup?.title ?? snapGroup?.title ?? null,
           passageText: snapGroup?.passageText ?? liveGroup?.context ?? snapGroup?.context ?? null,
-          audioUrl: snapGroup?.audioUrl ?? null,
-          imageUrl: snapGroup?.imageUrl ?? null,
+          audioUrl: snapGroup?.audioUrl ?? fallbackGroupMedia?.audioUrl ?? null,
+          imageUrl: snapGroup?.imageUrl ?? fallbackGroupMedia?.imageUrl ?? null,
           transcript:
             liveGroup?.transcript ??
             snapGroup?.transcript ??

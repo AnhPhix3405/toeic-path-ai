@@ -3,12 +3,15 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { ExamAttempt } from '../entities/exam-attempt.entity';
 import { ExamAttemptSnapshot } from '../entities/exam-attempt-snapshot.entity';
 import { ExamAttemptAnswer } from '../entities/exam-attempt-answer.entity';
+import { MediaResource } from '../../questions/entities/media-resource.entity';
+import { MediaResourceType } from '../../questions/enums/media-resource-type.enum';
 import { QueryAttemptQuestionsDto } from '../dto/request/query-attempt-questions.dto';
 import {
   AttemptQuestionStatusDto,
@@ -59,6 +62,9 @@ export class ExamAttemptsDeliveryService {
     private readonly examAttemptSnapshotRepository: Repository<ExamAttemptSnapshot>,
     @InjectRepository(ExamAttemptAnswer)
     private readonly examAttemptAnswerRepository: Repository<ExamAttemptAnswer>,
+    @Optional()
+    @InjectRepository(MediaResource)
+    private readonly mediaResourceRepository?: Repository<MediaResource>,
   ) {}
 
   async getAttemptOverview(
@@ -225,6 +231,9 @@ export class ExamAttemptsDeliveryService {
       answerMap.set(ans.questionId, ans);
     }
 
+    // Fallback nạp media (ảnh/audio) từ bảng media_resources cho các snapshot cũ chưa đóng băng URL
+    const { questionMediaMap, groupMediaMap } = await this.loadFallbackMediaMaps(rawQuestions);
+
     // PMR 022: Thuật toán deduplicate questionGroups dùng Map
     const groupMap = new Map<string, QuestionGroupDeliveryDto>();
     const questions: QuestionDeliveryItemDto[] = [];
@@ -232,16 +241,18 @@ export class ExamAttemptsDeliveryService {
     for (const q of rawQuestions) {
       if (q.questionGroup && q.questionGroup.id) {
         if (!groupMap.has(q.questionGroup.id)) {
+          const fallbackGroupMedia = groupMediaMap.get(q.questionGroup.id);
           groupMap.set(q.questionGroup.id, {
             id: q.questionGroup.id,
             passageText: q.questionGroup.passageText ?? q.questionGroup.context ?? null,
-            audioUrl: q.questionGroup.audioUrl ?? null,
-            imageUrl: q.questionGroup.imageUrl ?? null,
+            audioUrl: q.questionGroup.audioUrl ?? fallbackGroupMedia?.audioUrl ?? null,
+            imageUrl: q.questionGroup.imageUrl ?? fallbackGroupMedia?.imageUrl ?? null,
           });
         }
       }
 
       const ans = answerMap.get(q.id);
+      const fallbackQuestionMedia = questionMediaMap.get(q.id);
 
       questions.push({
         id: q.id,
@@ -250,8 +261,8 @@ export class ExamAttemptsDeliveryService {
         originalQuestionNumber: q.originalQuestionNumber,
         questionGroupId: q.questionGroupId ?? null,
         content: q.content ?? null,
-        audioUrl: q.audioUrl ?? null,
-        imageUrl: q.imageUrl ?? null,
+        audioUrl: q.audioUrl ?? fallbackQuestionMedia?.audioUrl ?? null,
+        imageUrl: q.imageUrl ?? fallbackQuestionMedia?.imageUrl ?? null,
         options: (q.options || []).map((opt) => ({
           id: opt.id,
           label: opt.label,
@@ -270,5 +281,73 @@ export class ExamAttemptsDeliveryService {
     response.questions = questions;
 
     return response;
+  }
+
+  private async loadFallbackMediaMaps(rawQuestions: SnapshotQuestion[]): Promise<{
+    questionMediaMap: Map<string, { imageUrl?: string; audioUrl?: string }>;
+    groupMediaMap: Map<string, { imageUrl?: string; audioUrl?: string }>;
+  }> {
+    const questionMediaMap = new Map<string, { imageUrl?: string; audioUrl?: string }>();
+    const groupMediaMap = new Map<string, { imageUrl?: string; audioUrl?: string }>();
+
+    if (!this.mediaResourceRepository || rawQuestions.length === 0) {
+      return { questionMediaMap, groupMediaMap };
+    }
+
+    const questionIds = Array.from(
+      new Set(rawQuestions.filter((q) => !q.imageUrl || !q.audioUrl).map((q) => q.id)),
+    );
+    const groupIds = Array.from(
+      new Set(
+        rawQuestions
+          .filter(
+            (q) => q.questionGroup?.id && (!q.questionGroup.imageUrl || !q.questionGroup.audioUrl),
+          )
+          .map((q) => q.questionGroup!.id),
+      ),
+    );
+
+    const whereConditions: FindOptionsWhere<MediaResource>[] = [];
+    if (questionIds.length > 0) {
+      whereConditions.push({ questionId: In(questionIds), isDeleted: false });
+    }
+    if (groupIds.length > 0) {
+      whereConditions.push({ questionGroupId: In(groupIds), isDeleted: false });
+    }
+
+    if (whereConditions.length === 0) {
+      return { questionMediaMap, groupMediaMap };
+    }
+
+    const mediaRows = await this.mediaResourceRepository.find({
+      where: whereConditions,
+    });
+
+    for (const m of mediaRows) {
+      const url = m.fileUrl?.trim();
+      if (!url || m.isDeleted) continue;
+
+      if (m.questionId) {
+        const current = questionMediaMap.get(m.questionId) ?? {};
+        if (m.resourceType === MediaResourceType.IMAGE && !current.imageUrl) {
+          current.imageUrl = url;
+        } else if (m.resourceType === MediaResourceType.AUDIO && !current.audioUrl) {
+          current.audioUrl = url;
+        }
+        questionMediaMap.set(m.questionId, current);
+      }
+
+      if (m.questionGroupId) {
+        const current = groupMediaMap.get(m.questionGroupId) ?? {};
+        if (m.resourceType === MediaResourceType.IMAGE && !current.imageUrl) {
+          current.imageUrl = url;
+        } else if (m.resourceType === MediaResourceType.AUDIO && !current.audioUrl) {
+          current.audioUrl = url;
+        }
+        groupMediaMap.set(m.questionGroupId, current);
+      }
+    }
+
+    return { questionMediaMap, groupMediaMap };
   }
 }

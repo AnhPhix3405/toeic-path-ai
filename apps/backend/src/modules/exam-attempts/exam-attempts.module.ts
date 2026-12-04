@@ -8,6 +8,7 @@ import { ExamSection } from '../exams/entities/exam-section.entity';
 import { ExamQuestion } from '../exams/entities/exam-question.entity';
 import { Question } from '../questions/entities/question.entity';
 import { QuestionOption } from '../questions/entities/question-option.entity';
+import { MediaResource } from '../questions/entities/media-resource.entity';
 import { QuestionGroup } from '../question-groups/entities/question-group.entity';
 import { ToeicPart } from '../questions/entities/toeic-part.entity';
 import { Skill } from '../questions/entities/skill.entity';
@@ -31,6 +32,7 @@ import { ExamAttemptsResultsService } from './services/exam-attempts-results.ser
       ExamQuestion,
       Question,
       QuestionOption,
+      MediaResource,
       QuestionGroup,
       ToeicPart,
       Skill,

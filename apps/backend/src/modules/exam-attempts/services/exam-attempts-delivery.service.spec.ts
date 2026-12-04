@@ -8,6 +8,8 @@ import { ExamAttemptAnswer } from '../entities/exam-attempt-answer.entity';
 import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { PartPracticeMode } from '../enums/part-practice-mode.enum';
 import { ExamType } from '../../exams/enums/exam-type.enum';
+import { MediaResource } from '../../questions/entities/media-resource.entity';
+import { MediaResourceType } from '../../questions/enums/media-resource-type.enum';
 
 describe('ExamAttemptsDeliveryService', () => {
   let service: ExamAttemptsDeliveryService;
@@ -264,6 +266,53 @@ describe('ExamAttemptsDeliveryService', () => {
       expect(response.questions.length).toBe(1);
       expect(response.questions[0].id).toBe('q-101');
       expect(response.questionGroups.length).toBe(0); // Part 5 has no questionGroup
+    });
+
+    it('should fallback to active media_resources when snapshot imageUrl/audioUrl is null', async () => {
+      const mediaRepoMock = {
+        find: jest.fn().mockResolvedValue([
+          {
+            questionId: 'q-101',
+            questionGroupId: null,
+            resourceType: MediaResourceType.IMAGE,
+            fileUrl: 'https://cdn.example.com/fallback-part1.jpg',
+            isDeleted: false,
+          },
+          {
+            questionId: null,
+            questionGroupId: 'grp-1',
+            resourceType: MediaResourceType.IMAGE,
+            fileUrl: 'https://cdn.example.com/fallback-group.jpg',
+            isDeleted: false,
+          },
+        ]),
+      };
+
+      const moduleWithMedia: TestingModule = await Test.createTestingModule({
+        providers: [
+          ExamAttemptsDeliveryService,
+          { provide: getRepositoryToken(ExamAttempt), useValue: attemptRepoMock },
+          { provide: getRepositoryToken(ExamAttemptSnapshot), useValue: snapshotRepoMock },
+          { provide: getRepositoryToken(ExamAttemptAnswer), useValue: answerRepoMock },
+          { provide: getRepositoryToken(MediaResource), useValue: mediaRepoMock },
+        ],
+      }).compile();
+
+      const deliveryService = moduleWithMedia.get<ExamAttemptsDeliveryService>(
+        ExamAttemptsDeliveryService,
+      );
+
+      attemptRepoMock.findOne.mockResolvedValue(mockAttempt);
+      snapshotRepoMock.findOne.mockResolvedValue(mockSnapshot);
+      answerRepoMock.find.mockResolvedValue([]);
+
+      const response = await deliveryService.getAttemptQuestions('user-uuid-1', mockAttempt.id, {});
+
+      expect(mediaRepoMock.find).toHaveBeenCalledTimes(1);
+      expect(response.questions[0].imageUrl).toBe('https://cdn.example.com/fallback-part1.jpg');
+      expect(response.questionGroups[0].imageUrl).toBe(
+        'https://cdn.example.com/fallback-group.jpg',
+      );
     });
   });
 });

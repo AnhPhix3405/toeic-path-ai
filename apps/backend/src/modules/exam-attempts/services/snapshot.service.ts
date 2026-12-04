@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { Exam } from '../../exams/entities/exam.entity';
 import { ExamType } from '../../exams/enums/exam-type.enum';
 import { ExamQuestion } from '../../exams/entities/exam-question.entity';
+import { MediaResource } from '../../questions/entities/media-resource.entity';
+import { MediaResourceType } from '../../questions/enums/media-resource-type.enum';
 
 export interface SnapshotResult {
   examMetadata: Record<string, any>;
@@ -27,7 +29,13 @@ export class SnapshotService {
       .leftJoinAndSelect('section.part', 'part')
       .leftJoinAndSelect('eq.question', 'question')
       .leftJoinAndSelect('question.options', 'options')
+      .leftJoinAndSelect(
+        'question.mediaResources',
+        'questionMedia',
+        'questionMedia.isDeleted = false',
+      )
       .leftJoinAndSelect('question.questionGroup', 'group')
+      .leftJoinAndSelect('group.mediaResources', 'groupMedia', 'groupMedia.isDeleted = false')
       .where('eq.examId = :examId', { examId: exam.id });
 
     if (selectedParts && selectedParts.length > 0) {
@@ -118,6 +126,31 @@ export class SnapshotService {
           position: optIndex + 1,
         }));
 
+        const questionAudioUrl =
+          this.extractActiveMediaUrl(question.mediaResources, MediaResourceType.AUDIO) ??
+          (question as unknown as { audioUrl?: string | null }).audioUrl ??
+          null;
+        const questionImageUrl =
+          this.extractActiveMediaUrl(question.mediaResources, MediaResourceType.IMAGE) ??
+          (question as unknown as { imageUrl?: string | null }).imageUrl ??
+          null;
+        const groupAudioUrl = question.questionGroup
+          ? (this.extractActiveMediaUrl(
+              question.questionGroup.mediaResources,
+              MediaResourceType.AUDIO,
+            ) ??
+            (question.questionGroup as unknown as { audioUrl?: string | null }).audioUrl ??
+            null)
+          : null;
+        const groupImageUrl = question.questionGroup
+          ? (this.extractActiveMediaUrl(
+              question.questionGroup.mediaResources,
+              MediaResourceType.IMAGE,
+            ) ??
+            (question.questionGroup as unknown as { imageUrl?: string | null }).imageUrl ??
+            null)
+          : null;
+
         shuffledQuestions.push({
           id: question.id,
           partNumber: item.eq.section?.part?.partNumber ?? null,
@@ -126,14 +159,16 @@ export class SnapshotService {
           questionGroupId: item.eq.questionGroupId ?? null,
           groupOrder: item.eq.groupOrder ?? null,
           content: question.content ?? null,
-          audioUrl: (question as unknown as { audioUrl?: string | null }).audioUrl ?? null,
-          imageUrl: (question as unknown as { imageUrl?: string | null }).imageUrl ?? null,
+          audioUrl: questionAudioUrl,
+          imageUrl: questionImageUrl,
           questionType: question.questionType,
           questionGroup: question.questionGroup
             ? {
                 id: question.questionGroup.id,
                 title: question.questionGroup.title ?? null,
                 context: question.questionGroup.context,
+                audioUrl: groupAudioUrl,
+                imageUrl: groupImageUrl,
               }
             : null,
           options: sanitizedOptions,
@@ -159,6 +194,19 @@ export class SnapshotService {
       isShuffledOptions: exam.isShuffledOptions,
       totalQuestions: shuffledQuestions.length,
     };
+  }
+
+  private extractActiveMediaUrl(
+    mediaResources: MediaResource[] | undefined | null,
+    type: MediaResourceType,
+  ): string | null {
+    if (!Array.isArray(mediaResources) || mediaResources.length === 0) {
+      return null;
+    }
+    const found = mediaResources.find(
+      (m) => !m.isDeleted && m.resourceType === type && Boolean(m.fileUrl?.trim()),
+    );
+    return found?.fileUrl?.trim() || null;
   }
 
   private shuffleArray<T>(array: T[]): void {

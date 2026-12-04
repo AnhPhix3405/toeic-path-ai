@@ -4,6 +4,7 @@ import { SnapshotService } from './snapshot.service';
 import { Exam } from '../../exams/entities/exam.entity';
 import { ExamType } from '../../exams/enums/exam-type.enum';
 import { ExamStatus } from '../../exams/enums/exam-status.enum';
+import { MediaResourceType } from '../../questions/enums/media-resource-type.enum';
 
 describe('SnapshotService', () => {
   let service: SnapshotService;
@@ -189,5 +190,92 @@ describe('SnapshotService', () => {
     const idx33 = result.shuffledQuestions.findIndex((q) => q.id === 'q-33');
     expect(Math.abs(idx32 - idx33)).toBe(1);
     expect(idx33).toBeGreaterThan(idx32);
+  });
+
+  it('should extract active imageUrl and audioUrl from question.mediaResources and group.mediaResources', async () => {
+    const mediaBackedRows = [
+      {
+        id: 'eq-p1',
+        examId: mockExam.id,
+        orderIndex: 1,
+        questionGroupId: null,
+        groupOrder: null,
+        section: { part: { partNumber: 1 } },
+        question: {
+          id: 'q-p1',
+          content: null,
+          questionType: 'single_choice',
+          mediaResources: [
+            {
+              resourceType: MediaResourceType.IMAGE,
+              fileUrl: 'https://cdn.example.com/deleted-img.png',
+              isDeleted: true,
+            },
+            {
+              resourceType: MediaResourceType.IMAGE,
+              fileUrl: 'https://cdn.example.com/part1-photo.png',
+              isDeleted: false,
+            },
+          ],
+          questionGroup: null,
+          options: [{ id: 'opt-a', label: 'A', content: null, isCorrect: true, position: 1 }],
+        },
+      },
+      {
+        id: 'eq-p3',
+        examId: mockExam.id,
+        orderIndex: 32,
+        questionGroupId: 'grp-p3',
+        groupOrder: 1,
+        section: { part: { partNumber: 3 } },
+        question: {
+          id: 'q-p3',
+          content: 'What are the speakers discussing?',
+          questionType: 'single_choice',
+          mediaResources: [],
+          questionGroup: {
+            id: 'grp-p3',
+            title: 'Part 3 Group',
+            context: 'Conversation transcript',
+            mediaResources: [
+              {
+                resourceType: MediaResourceType.IMAGE,
+                fileUrl: 'https://cdn.example.com/part3-chart.png',
+                isDeleted: false,
+              },
+              {
+                resourceType: MediaResourceType.AUDIO,
+                fileUrl: 'https://cdn.example.com/part3-audio.mp3',
+                isDeleted: false,
+              },
+            ],
+          },
+          options: [
+            { id: 'opt-b', label: 'A', content: 'A schedule', isCorrect: true, position: 1 },
+          ],
+        },
+      },
+    ];
+
+    dataSourceMock.getRepository.mockReturnValueOnce({
+      createQueryBuilder: jest.fn().mockReturnValue({
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue(mediaBackedRows),
+      }),
+    });
+
+    const result = await service.createSnapshot(mockExam);
+    expect(result.shuffledQuestions[0].imageUrl).toBe('https://cdn.example.com/part1-photo.png');
+    expect(result.shuffledQuestions[0].audioUrl).toBeNull();
+    expect(result.shuffledQuestions[1].questionGroup.imageUrl).toBe(
+      'https://cdn.example.com/part3-chart.png',
+    );
+    expect(result.shuffledQuestions[1].questionGroup.audioUrl).toBe(
+      'https://cdn.example.com/part3-audio.mp3',
+    );
   });
 });
