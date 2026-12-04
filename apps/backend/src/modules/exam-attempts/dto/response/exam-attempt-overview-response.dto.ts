@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ExamType } from '../../../exams/enums/exam-type.enum';
 import { ExamAttemptStatus } from '../../enums/exam-attempt-status.enum';
 import { PartPracticeMode } from '../../enums/part-practice-mode.enum';
 
@@ -31,6 +32,17 @@ export class ExamAttemptOverviewResponseDto {
 
   @ApiProperty({ example: 'ETS TOEIC 2026 Test 01' })
   examTitle!: string;
+
+  @ApiPropertyOptional({ enum: ExamType, example: ExamType.FULL_TEST })
+  examType?: ExamType;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'https://cdn.example.com/exams/full-audio/test-01.mp3',
+    description: 'URL file nghe tổng của đề Full Test (chỉ có với loại full_test)',
+  })
+  fullAudioUrl?: string | null;
 
   @ApiProperty({ enum: ExamAttemptStatus, example: ExamAttemptStatus.IN_PROGRESS })
   status!: ExamAttemptStatus;

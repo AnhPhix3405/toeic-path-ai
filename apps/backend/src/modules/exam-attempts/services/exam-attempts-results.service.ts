@@ -31,6 +31,7 @@ import { ExamAttempt } from '../entities/exam-attempt.entity';
 import { AttemptReviewFilter } from '../enums/attempt-review-filter.enum';
 import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { PartPracticeMode } from '../enums/part-practice-mode.enum';
+import { ExamType } from '../../exams/enums/exam-type.enum';
 import { isUuidIdentifier } from '../../../common/utils/identifier.util';
 
 interface SnapshotOption {
@@ -254,6 +255,7 @@ export class ExamAttemptsResultsService {
   ): Promise<ExamAttemptReviewResponseDto> {
     const attempt = await this.examAttemptRepository.findOne({
       where: isUuidIdentifier(attemptId) ? { id: attemptId } : { attemptCode: attemptId.trim() },
+      relations: { exam: true },
     });
 
     this.ensureAttemptSubmittedAndGraded(attempt, userId, isAdmin);
@@ -444,8 +446,20 @@ export class ExamAttemptsResultsService {
       }
     }
 
+    const snapshotExamMeta = (snapshot.examMetadata ?? {}) as {
+      type?: ExamType;
+      fullAudioUrl?: string | null;
+    };
+    const resolvedExamType = attempt.exam?.type ?? snapshotExamMeta.type;
+    const resolvedFullAudioUrl =
+      resolvedExamType === ExamType.FULL_TEST
+        ? attempt.exam?.fullAudioUrl?.trim() || snapshotExamMeta.fullAudioUrl?.trim() || null
+        : null;
+
     const response = new ExamAttemptReviewResponseDto();
     response.attemptId = attempt.id;
+    response.examType = resolvedExamType;
+    response.fullAudioUrl = resolvedFullAudioUrl;
     response.filterCounts = filterCounts;
     response.questionGroups = Array.from(groupDtoMap.values());
     response.questions = questions;

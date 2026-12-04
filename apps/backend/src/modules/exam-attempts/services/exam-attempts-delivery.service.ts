@@ -20,6 +20,7 @@ import {
   QuestionGroupDeliveryDto,
 } from '../dto/response/exam-attempt-questions-response.dto';
 import { PartPracticeMode } from '../enums/part-practice-mode.enum';
+import { ExamType } from '../../exams/enums/exam-type.enum';
 import { isUuidIdentifier } from '../../../common/utils/identifier.util';
 
 interface SnapshotOption {
@@ -142,6 +143,9 @@ export class ExamAttemptsDeliveryService {
     overview.attemptCode = attempt.attemptCode;
     overview.examId = attempt.examId;
     overview.examTitle = attempt.exam?.title ?? 'Đề thi';
+    overview.examType = attempt.exam?.type;
+    overview.fullAudioUrl =
+      attempt.exam?.type === ExamType.FULL_TEST ? attempt.exam.fullAudioUrl?.trim() || null : null;
     overview.status = attempt.status;
     overview.mode = attempt.mode;
     overview.selectedParts = attempt.selectedParts ?? null;

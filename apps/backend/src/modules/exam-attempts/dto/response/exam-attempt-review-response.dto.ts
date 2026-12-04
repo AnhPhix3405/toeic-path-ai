@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ExamType } from '../../../exams/enums/exam-type.enum';
 
 export class ReviewFilterCountsDto {
   @ApiProperty({ example: 200, description: 'Tổng số câu hỏi trong phạm vi đang xét' })
@@ -194,6 +195,17 @@ export class QuestionReviewItemDto {
 export class ExamAttemptReviewResponseDto {
   @ApiProperty({ example: '50000000-0000-4000-8000-000000000001' })
   attemptId!: string;
+
+  @ApiPropertyOptional({ enum: ExamType, example: ExamType.FULL_TEST })
+  examType?: ExamType;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'https://cdn.example.com/exams/full-audio/test-01.mp3',
+    description: 'URL file nghe tổng của đề Full Test để học viên nghe lại khi xem lời giải',
+  })
+  fullAudioUrl?: string | null;
 
   @ApiProperty({
     type: ReviewFilterCountsDto,

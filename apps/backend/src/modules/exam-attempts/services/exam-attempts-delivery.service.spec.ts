@@ -7,6 +7,7 @@ import { ExamAttemptSnapshot } from '../entities/exam-attempt-snapshot.entity';
 import { ExamAttemptAnswer } from '../entities/exam-attempt-answer.entity';
 import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { PartPracticeMode } from '../enums/part-practice-mode.enum';
+import { ExamType } from '../../exams/enums/exam-type.enum';
 
 describe('ExamAttemptsDeliveryService', () => {
   let service: ExamAttemptsDeliveryService;
@@ -177,6 +178,38 @@ describe('ExamAttemptsDeliveryService', () => {
 
       expect(overview.remainingSeconds).toBe(0);
       expect(overview.isExpired).toBe(true);
+    });
+
+    it('should return fullAudioUrl only for full_test exams', async () => {
+      const fullTestAttempt = {
+        ...mockAttempt,
+        exam: {
+          title: 'Full Test 01',
+          type: ExamType.FULL_TEST,
+          fullAudioUrl: 'https://cdn.example.com/full-audio.mp3',
+        },
+      };
+      attemptRepoMock.findOne.mockResolvedValue(fullTestAttempt);
+      answerRepoMock.find.mockResolvedValue([]);
+      snapshotRepoMock.findOne.mockResolvedValue(mockSnapshot);
+
+      const fullOverview = await service.getAttemptOverview('user-uuid-1', mockAttempt.id);
+      expect(fullOverview.examType).toBe(ExamType.FULL_TEST);
+      expect(fullOverview.fullAudioUrl).toBe('https://cdn.example.com/full-audio.mp3');
+
+      const miniTestAttempt = {
+        ...mockAttempt,
+        exam: {
+          title: 'Mini Test 01',
+          type: ExamType.MINI_TEST,
+          fullAudioUrl: 'https://cdn.example.com/should-be-ignored.mp3',
+        },
+      };
+      attemptRepoMock.findOne.mockResolvedValue(miniTestAttempt);
+
+      const miniOverview = await service.getAttemptOverview('user-uuid-1', mockAttempt.id);
+      expect(miniOverview.examType).toBe(ExamType.MINI_TEST);
+      expect(miniOverview.fullAudioUrl).toBeNull();
     });
   });
 

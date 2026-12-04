@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Exam } from '../../exams/entities/exam.entity';
+import { ExamType } from '../../exams/enums/exam-type.enum';
 import { ExamQuestion } from '../../exams/entities/exam-question.entity';
 
 export interface SnapshotResult {
@@ -146,6 +147,7 @@ export class SnapshotService {
         title: exam.title,
         description: exam.description,
         type: exam.type,
+        fullAudioUrl: exam.type === ExamType.FULL_TEST ? exam.fullAudioUrl?.trim() || null : null,
         durationMinutes: exam.durationMinutes,
         scoreConversionType: exam.scoreConversionType,
         selectedParts: selectedParts ?? null,
