@@ -35,6 +35,11 @@ import { QueryReviewQueueDto } from '../dto/request/query-review-queue.dto';
 import { QuickFixApproveDto } from '../dto/request/quick-fix-approve.dto';
 import { RejectQuestionDto } from '../dto/request/reject-question.dto';
 import { RequestRevisionDto } from '../dto/request/request-revision.dto';
+import {
+  ApproveQuestionGroupDto,
+  BatchApproveQuestionGroupsDto,
+  FeedbackQuestionGroupDto,
+} from '../dto/request/review-group.dto';
 import { BatchReviewResponseDto } from '../dto/response/batch-review-response.dto';
 import { QuestionHistoryResponseDto } from '../dto/response/question-history-response.dto';
 import { QuestionReviewLogResponseDto } from '../dto/response/question-review-log-response.dto';
@@ -57,6 +62,50 @@ export class QuestionReviewsController {
   @ApiGetReviewQueueDoc()
   async getReviewQueue(@Query() dto: QueryReviewQueueDto) {
     return this.reviewsService.getReviewQueue(dto);
+  }
+
+  @Get('group-queue')
+  async getGroupReviewQueue(@Query() dto: QueryReviewQueueDto) {
+    return this.reviewsService.getGroupReviewQueue(dto);
+  }
+
+  @Post('groups/batch-approve')
+  @HttpCode(HttpStatus.OK)
+  async batchApproveGroups(
+    @Body() dto: BatchApproveQuestionGroupsDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    return this.reviewsService.batchApproveGroups(dto, user.id, user.role);
+  }
+
+  @Post('groups/:groupId/approve')
+  @HttpCode(HttpStatus.OK)
+  async approveQuestionGroup(
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: ApproveQuestionGroupDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    return this.reviewsService.approveQuestionGroup(groupId, dto, user.id, user.role);
+  }
+
+  @Post('groups/:groupId/request-revision')
+  @HttpCode(HttpStatus.OK)
+  async requestRevisionGroup(
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: FeedbackQuestionGroupDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    return this.reviewsService.requestRevisionGroup(groupId, dto, user.id, user.role);
+  }
+
+  @Post('groups/:groupId/reject')
+  @HttpCode(HttpStatus.OK)
+  async rejectQuestionGroup(
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Body() dto: FeedbackQuestionGroupDto,
+    @CurrentUser() user: { id: string; role: UserRole },
+  ) {
+    return this.reviewsService.rejectQuestionGroup(groupId, dto, user.id, user.role);
   }
 
   @Post(':id/approve')

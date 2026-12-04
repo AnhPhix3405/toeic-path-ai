@@ -1,6 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsArray,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 import { QuestionDifficulty } from '../../enums/question-difficulty.enum';
 
 export class QueryReviewQueueDto {
@@ -29,6 +39,15 @@ export class QueryReviewQueueDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiPropertyOptional({
+    enum: ['all', 'standalone'],
+    description: 'Filter review queue scope: standalone (only non-grouped questions) or all',
+    default: 'all',
+  })
+  @IsOptional()
+  @IsIn(['all', 'standalone'])
+  scope?: 'all' | 'standalone';
 
   @ApiPropertyOptional({ description: 'Page number', default: 1, minimum: 1 })
   @IsOptional()

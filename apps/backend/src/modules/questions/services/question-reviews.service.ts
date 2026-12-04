@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { UserRole } from '../../../common/enums/user-role.enum';
 import { SecurityEventType } from '../../../common/security-events/enums/security-event.enum';
 import { SecurityEventService } from '../../../common/security-events/security-event.service';
@@ -17,10 +17,16 @@ import type { QuickFixApproveDto } from '../dto/request/quick-fix-approve.dto';
 import type { RejectQuestionDto } from '../dto/request/reject-question.dto';
 import type { RequestRevisionDto } from '../dto/request/request-revision.dto';
 import type {
+  ApproveQuestionGroupDto,
+  BatchApproveQuestionGroupsDto,
+  FeedbackQuestionGroupDto,
+} from '../dto/request/review-group.dto';
+import type {
   BatchReviewResponseDto,
   SkippedReviewItemDto,
 } from '../dto/response/batch-review-response.dto';
 import type { ReviewActionResponseDto } from '../dto/response/review-action-response.dto';
+import { QuestionGroup } from '../../question-groups/entities/question-group.entity';
 import { QuestionOption } from '../entities/question-option.entity';
 import { QuestionReview } from '../entities/question-review.entity';
 import { Question } from '../entities/question.entity';
@@ -51,6 +57,265 @@ export class QuestionReviewsService {
       page: dto.page,
       limit: dto.limit,
     };
+  }
+
+  async getGroupReviewQueue(
+    dto: QueryReviewQueueDto,
+  ): Promise<{ items: QuestionGroup[]; total: number; page: number; limit: number }> {
+    const groupRepo = this.dataSource.getRepository(QuestionGroup);
+    const qb = groupRepo
+      .createQueryBuilder('grp')
+      .select('grp.id')
+      .where(
+        'EXISTS (SELECT 1 FROM questions q WHERE q.question_group_id = grp.id AND q.status = :pendingStatus)',
+        { pendingStatus: QuestionStatus.PENDING_REVIEW },
+      )
+      .orderBy('grp.createdAt', 'DESC');
+
+    if (dto.partId) {
+      qb.andWhere(
+        'EXISTS (SELECT 1 FROM questions q WHERE q.question_group_id = grp.id AND q.status = :pendingStatus AND q.part_id = :partId)',
+        { pendingStatus: QuestionStatus.PENDING_REVIEW, partId: dto.partId },
+      );
+    }
+
+    if (dto.creatorId) {
+      qb.andWhere('grp.createdBy = :creatorId', { creatorId: dto.creatorId });
+    }
+
+    if (dto.search) {
+      const sanitized = dto.search.replace(/[%_\\]/g, '\\$&');
+      qb.andWhere(
+        "(COALESCE(grp.groupCode, '') ILIKE :search OR COALESCE(grp.title, '') ILIKE :search OR COALESCE(grp.context, '') ILIKE :search OR EXISTS (SELECT 1 FROM questions q WHERE q.question_group_id = grp.id AND (COALESCE(q.question_code, '') ILIKE :search OR COALESCE(q.content, '') ILIKE :search)))",
+        { search: `%${sanitized}%` },
+      );
+    }
+
+    const [idRows, total] = await qb
+      .skip((dto.page - 1) * dto.limit)
+      .take(dto.limit)
+      .getManyAndCount();
+
+    if (idRows.length === 0) {
+      return { items: [], total, page: dto.page, limit: dto.limit };
+    }
+
+    const ids = idRows.map((g) => g.id);
+    const populated = await groupRepo.find({
+      where: { id: In(ids) },
+      relations: {
+        creator: true,
+        questions: {
+          options: true,
+          part: true,
+          creator: true,
+          topics: true,
+          skills: true,
+        },
+      },
+      order: {
+        createdAt: 'DESC',
+        questions: {
+          groupOrder: 'ASC',
+          options: { position: 'ASC' },
+        },
+      },
+    });
+
+    const idMap = new Map(populated.map((g) => [g.id, g]));
+    const items = ids.map((id) => idMap.get(id)).filter((g): g is QuestionGroup => g !== undefined);
+
+    return {
+      items,
+      total,
+      page: dto.page,
+      limit: dto.limit,
+    };
+  }
+
+  async approveQuestionGroup(
+    groupId: string,
+    dto: ApproveQuestionGroupDto,
+    reviewerId: string,
+    role: UserRole,
+  ): Promise<{ groupId: string; status: QuestionStatus; updatedCount: number; updatedAt: Date }> {
+    return this.dataSource.transaction(async (manager) => {
+      const pendingQuestions = await manager.find(Question, {
+        where: { questionGroupId: groupId, status: QuestionStatus.PENDING_REVIEW },
+        order: { groupOrder: 'ASC' },
+      });
+
+      if (pendingQuestions.length === 0) {
+        throw new NotFoundException('Không tìm thấy câu hỏi chờ duyệt trong nhóm này.');
+      }
+
+      for (const question of pendingQuestions) {
+        this.validateMakerChecker(question, reviewerId, role, dto.emergencyBypass);
+      }
+
+      if (dto.emergencyBypass && role === UserRole.ADMIN) {
+        this.securityEventService.warn({
+          event: SecurityEventType.ADMIN_REVIEW_BYPASS,
+          result: 'success',
+          module: 'admin',
+          userId: reviewerId,
+          metadata: { groupId, questionCount: pendingQuestions.length },
+        });
+      }
+
+      for (const question of pendingQuestions) {
+        const newVersion = question.version + 1;
+        question.status = QuestionStatus.PUBLISHED;
+        question.version = newVersion;
+        await manager.save(Question, question);
+
+        const reviewLog = manager.create(QuestionReview, {
+          questionId: question.id,
+          reviewerId,
+          action: QuestionReviewAction.APPROVED,
+          feedback: dto.feedback ?? null,
+          version: newVersion,
+        });
+        await manager.save(QuestionReview, reviewLog);
+      }
+
+      return {
+        groupId,
+        status: QuestionStatus.PUBLISHED,
+        updatedCount: pendingQuestions.length,
+        updatedAt: new Date(),
+      };
+    });
+  }
+
+  async requestRevisionGroup(
+    groupId: string,
+    dto: FeedbackQuestionGroupDto,
+    reviewerId: string,
+    role: UserRole,
+  ): Promise<{ groupId: string; status: QuestionStatus; updatedCount: number; updatedAt: Date }> {
+    if (!dto.feedback || dto.feedback.trim() === '') {
+      throw new BadRequestException('Feedback is mandatory when requesting revision');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const pendingQuestions = await manager.find(Question, {
+        where: { questionGroupId: groupId, status: QuestionStatus.PENDING_REVIEW },
+        order: { groupOrder: 'ASC' },
+      });
+
+      if (pendingQuestions.length === 0) {
+        throw new NotFoundException('Không tìm thấy câu hỏi chờ duyệt trong nhóm này.');
+      }
+
+      for (const question of pendingQuestions) {
+        this.validateMakerChecker(question, reviewerId, role);
+      }
+
+      for (const question of pendingQuestions) {
+        const newVersion = question.version + 1;
+        question.status = QuestionStatus.REVISION_REQUESTED;
+        question.version = newVersion;
+        await manager.save(Question, question);
+
+        const reviewLog = manager.create(QuestionReview, {
+          questionId: question.id,
+          reviewerId,
+          action: QuestionReviewAction.REVISION_REQUESTED,
+          feedback: dto.feedback.trim(),
+          version: newVersion,
+        });
+        await manager.save(QuestionReview, reviewLog);
+      }
+
+      return {
+        groupId,
+        status: QuestionStatus.REVISION_REQUESTED,
+        updatedCount: pendingQuestions.length,
+        updatedAt: new Date(),
+      };
+    });
+  }
+
+  async rejectQuestionGroup(
+    groupId: string,
+    dto: FeedbackQuestionGroupDto,
+    reviewerId: string,
+    role: UserRole,
+  ): Promise<{ groupId: string; status: QuestionStatus; updatedCount: number; updatedAt: Date }> {
+    if (!dto.feedback || dto.feedback.trim() === '') {
+      throw new BadRequestException('Feedback is mandatory when rejecting a group');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      const pendingQuestions = await manager.find(Question, {
+        where: { questionGroupId: groupId, status: QuestionStatus.PENDING_REVIEW },
+        order: { groupOrder: 'ASC' },
+      });
+
+      if (pendingQuestions.length === 0) {
+        throw new NotFoundException('Không tìm thấy câu hỏi chờ duyệt trong nhóm này.');
+      }
+
+      for (const question of pendingQuestions) {
+        this.validateMakerChecker(question, reviewerId, role);
+      }
+
+      for (const question of pendingQuestions) {
+        const newVersion = question.version + 1;
+        question.status = QuestionStatus.REJECTED;
+        question.version = newVersion;
+        await manager.save(Question, question);
+
+        const reviewLog = manager.create(QuestionReview, {
+          questionId: question.id,
+          reviewerId,
+          action: QuestionReviewAction.REJECTED,
+          feedback: dto.feedback.trim(),
+          version: newVersion,
+        });
+        await manager.save(QuestionReview, reviewLog);
+      }
+
+      return {
+        groupId,
+        status: QuestionStatus.REJECTED,
+        updatedCount: pendingQuestions.length,
+        updatedAt: new Date(),
+      };
+    });
+  }
+
+  async batchApproveGroups(
+    dto: BatchApproveQuestionGroupsDto,
+    reviewerId: string,
+    role: UserRole,
+  ): Promise<{
+    approvedGroupsCount: number;
+    approvedQuestionsCount: number;
+    skipped: Array<{ groupId: string; reason: string }>;
+  }> {
+    let approvedGroupsCount = 0;
+    let approvedQuestionsCount = 0;
+    const skipped: Array<{ groupId: string; reason: string }> = [];
+
+    for (const groupId of dto.groupIds) {
+      try {
+        const res = await this.approveQuestionGroup(
+          groupId,
+          { emergencyBypass: dto.emergencyBypass },
+          reviewerId,
+          role,
+        );
+        approvedGroupsCount++;
+        approvedQuestionsCount += res.updatedCount;
+      } catch (err: unknown) {
+        const reason = err instanceof Error ? err.message : 'Không thể phê duyệt nhóm câu hỏi.';
+        skipped.push({ groupId, reason });
+      }
+    }
+
+    return { approvedGroupsCount, approvedQuestionsCount, skipped };
   }
 
   async approveQuestion(

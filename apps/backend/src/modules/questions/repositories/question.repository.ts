@@ -100,6 +100,7 @@ export class QuestionRepository extends Repository<Question> {
     topicIds?: string[];
     creatorId?: string;
     search?: string;
+    scope?: 'all' | 'standalone';
     page: number;
     limit: number;
   }): Promise<{ questions: Question[]; total: number }> {
@@ -107,6 +108,10 @@ export class QuestionRepository extends Repository<Question> {
       .select('q.id')
       .where('q.status = :status', { status: 'pending_review' })
       .orderBy('q.createdAt', 'DESC');
+
+    if (dto.scope === 'standalone') {
+      qb.andWhere('q.questionGroupId IS NULL');
+    }
 
     if (dto.search) {
       const sanitized = dto.search.replace(/[%_\\]/g, '\\$&');
