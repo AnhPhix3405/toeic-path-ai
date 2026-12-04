@@ -3,7 +3,13 @@
 import React, { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Flag, History, Loader2 } from "lucide-react";
-import { useAttemptHistory } from "@/hooks/use-exam-attempts";
+import { toast } from "sonner";
+import {
+  useAbandonExamAttempt,
+  useAttemptHistory,
+} from "@/hooks/use-exam-attempts";
+import { useExamRoomStore } from "@/stores/exam-room.store";
+import { extractApiErrorMeta } from "@/lib/validations/exam-attempt.schema";
 import { useMyQuestionReports } from "@/hooks/use-question-reports";
 import {
   ExamAttemptStatus,
@@ -40,6 +46,23 @@ function StudentResultsContent() {
       ? { page, limit, mode, status: attemptStatus, fromDate, toDate }
       : { page: 1, limit: 20 }
   );
+  const abandonMutation = useAbandonExamAttempt();
+  const clearAttemptSession = useExamRoomStore((s) => s.clearAttemptSession);
+
+  const handleAbandonAttempt = async (attemptId: string) => {
+    try {
+      await abandonMutation.mutateAsync(attemptId);
+      clearAttemptSession(attemptId);
+      toast.success("Đã hủy phiên làm bài.");
+      await historyQuery.refetch();
+    } catch (err: unknown) {
+      const meta = extractApiErrorMeta(err);
+      toast.error(
+        meta.message || "Không thể hủy phiên làm bài. Vui lòng thử lại."
+      );
+      throw err;
+    }
+  };
 
   const myReportsQuery = useMyQuestionReports(
     tab === "reports"
@@ -175,6 +198,8 @@ function StudentResultsContent() {
               })
             }
             onResetFilters={() => pushParams({ tab: "history", page: 1, limit })}
+            onAbandonAttempt={handleAbandonAttempt}
+            isAbandoning={abandonMutation.isPending}
           />
         </div>
       ) : (

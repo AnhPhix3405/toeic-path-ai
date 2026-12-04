@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  useAbandonExamAttempt,
   useAttemptOverview,
   useAttemptQuestions,
 } from "@/hooks/use-exam-attempts";
@@ -23,6 +24,7 @@ export default function ExamAttemptRoomPage() {
 
   const overviewQuery = useAttemptOverview(attemptId);
   const overview = overviewQuery.data;
+  const abandonMutation = useAbandonExamAttempt();
 
   // PMR 025 #6: Only fetch GET /questions when overview.status === "in_progress"
   const shouldFetchQuestions = overview?.status === "in_progress";
@@ -161,6 +163,7 @@ export default function ExamAttemptRoomPage() {
       overview={overview}
       delivery={questionsQuery.data}
       onRefreshOverview={() => void overviewQuery.refetch()}
+      onAbandonExamAttempt={() => abandonMutation.mutateAsync(overview.id)}
     />
   );
 }

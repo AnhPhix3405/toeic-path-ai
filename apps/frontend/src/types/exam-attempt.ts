@@ -1,3 +1,5 @@
+import type { ExamType } from "./exam";
+
 export type ExamAttemptStatus =
   | "in_progress"
   | "submitted"
@@ -60,6 +62,8 @@ export interface ExamAttemptSummary {
   attemptCode?: string;
   examId: string;
   examTitle: string;
+  examType?: ExamType;
+  fullAudioUrl?: string | null;
   status: ExamAttemptStatus;
   mode: PartPracticeMode;
   selectedParts?: number[] | null;
@@ -90,6 +94,8 @@ export interface ExamAttemptOverview {
   attemptCode?: string;
   examId: string;
   examTitle: string;
+  examType?: ExamType;
+  fullAudioUrl?: string | null;
   status: ExamAttemptStatus;
   mode: PartPracticeMode;
   selectedParts?: number[] | null;
@@ -306,6 +312,8 @@ export interface QuestionReviewItem {
 
 export interface ExamAttemptReviewResponse {
   attemptId: string;
+  examType?: ExamType;
+  fullAudioUrl?: string | null;
   filterCounts: ReviewFilterCounts;
   questionGroups: QuestionGroupReview[];
   questions: QuestionReviewItem[];

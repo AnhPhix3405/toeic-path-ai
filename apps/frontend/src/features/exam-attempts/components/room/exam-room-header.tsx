@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   Send,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExamSyncStatus } from "@/types/exam-attempt";
@@ -29,6 +30,8 @@ export interface ExamRoomHeaderProps {
   onExpire: () => void;
   onRequestSubmit?: () => void;
   isSubmitting?: boolean;
+  onRequestAbandon?: () => void;
+  isAbandoning?: boolean;
 }
 
 export function ExamRoomHeader({
@@ -46,6 +49,8 @@ export function ExamRoomHeader({
   onExpire,
   onRequestSubmit,
   isSubmitting = false,
+  onRequestAbandon,
+  isAbandoning = false,
 }: ExamRoomHeaderProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -130,11 +135,26 @@ export function ExamRoomHeader({
             )}
           </Button>
 
+          {onRequestAbandon && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSubmitting || isAbandoning || isForceExpired}
+              onClick={onRequestAbandon}
+              aria-label="Hủy phiên làm bài"
+              className="rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40 text-xs cursor-pointer"
+            >
+              <XCircle className="w-3.5 h-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">Hủy phiên</span>
+            </Button>
+          )}
+
           {onRequestSubmit && (
             <Button
               type="button"
               size="sm"
-              disabled={isSubmitting || isForceExpired}
+              disabled={isSubmitting || isAbandoning || isForceExpired}
               onClick={onRequestSubmit}
               className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs cursor-pointer"
             >

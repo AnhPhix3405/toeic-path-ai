@@ -89,6 +89,9 @@ export function useAbandonExamAttempt() {
         queryKey: examAttemptKeys.overview(attemptId),
       });
       queryClient.invalidateQueries({
+        queryKey: ["exam-attempts", "history"],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["exam-overview"],
       });
       queryClient.invalidateQueries({

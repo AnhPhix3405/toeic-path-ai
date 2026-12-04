@@ -26,12 +26,15 @@ import { ExamQuestionCard } from "./exam-question-card";
 import { ExamQuestionPalette } from "./exam-question-palette";
 import { ExamExpiredOverlay } from "./exam-expired-overlay";
 import { SubmitAttemptModal } from "./submit-attempt-modal";
+import { AbandonAttemptModal } from "./abandon-attempt-modal";
+import { ExamAudioPlayer } from "../shared/exam-audio-player";
 
 export interface ExamRoomWorkspaceProps {
   overview: ExamAttemptOverview;
   delivery: ExamAttemptQuestionsResponse;
   onRefreshOverview?: () => void;
   onSubmitExamAttempt?: () => void;
+  onAbandonExamAttempt?: () => Promise<unknown>;
 }
 
 export function ExamRoomWorkspace({
@@ -39,6 +42,7 @@ export function ExamRoomWorkspace({
   delivery,
   onRefreshOverview,
   onSubmitExamAttempt,
+  onAbandonExamAttempt,
 }: ExamRoomWorkspaceProps) {
   const attemptId = overview.id;
   const router = useRouter();
@@ -46,6 +50,9 @@ export function ExamRoomWorkspace({
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+  const [isAbandonModalOpen, setIsAbandonModalOpen] = useState(false);
+  const [isAbandoning, setIsAbandoning] = useState(false);
+  const isAbandoningRef = useRef(false);
 
   const hydrateAttempt = useExamRoomStore((s) => s.hydrateAttempt);
   const clearAttemptSession = useExamRoomStore((s) => s.clearAttemptSession);
@@ -226,6 +233,30 @@ export function ExamRoomWorkspace({
     router,
   ]);
 
+  const handleConfirmAbandon = useCallback(async () => {
+    if (isAbandoningRef.current || isSubmittingRef.current) return;
+    isAbandoningRef.current = true;
+    setIsAbandoning(true);
+
+    try {
+      if (onAbandonExamAttempt) {
+        await onAbandonExamAttempt();
+      } else {
+        await examAttemptsService.abandonAttempt(overview.id);
+      }
+      clearAttemptSession(overview.id);
+      setIsAbandonModalOpen(false);
+      toast.success("Đã hủy phiên làm bài.");
+      router.replace("/exams");
+    } catch (err: unknown) {
+      const meta = extractApiErrorMeta(err);
+      toast.error(meta.message || "Không thể hủy phiên làm bài. Vui lòng thử lại.");
+    } finally {
+      isAbandoningRef.current = false;
+      setIsAbandoning(false);
+    }
+  }, [overview.id, onAbandonExamAttempt, clearAttemptSession, router]);
+
   const handleExpire = useCallback(() => {
     lockExpired(attemptId);
     void flushOnExpire();
@@ -323,6 +354,11 @@ export function ExamRoomWorkspace({
     ? answersMap[activeQuestion.id]
     : undefined;
 
+  const fullTestAudioUrl =
+    overview.examType === "full_test" && overview.fullAudioUrl?.trim()
+      ? overview.fullAudioUrl.trim()
+      : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
       <ExamRoomHeader
@@ -340,7 +376,25 @@ export function ExamRoomWorkspace({
         onExpire={handleExpire}
         onRequestSubmit={() => setIsSubmitModalOpen(true)}
         isSubmitting={isSubmitting}
+        onRequestAbandon={() => setIsAbandonModalOpen(true)}
+        isAbandoning={isAbandoning}
       />
+
+      {/* Sticky Full Test Audio Bar (persistent across Part/Question navigation) */}
+      {fullTestAudioUrl && (
+        <div
+          data-testid="full-test-audio-bar"
+          className="sticky top-16 z-20 border-b border-indigo-100 dark:border-indigo-900/60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm"
+        >
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2">
+            <ExamAudioPlayer
+              src={fullTestAudioUrl}
+              label="Âm thanh toàn bài thi (Full Test Listening Part 1–4)"
+              compact
+            />
+          </div>
+        </div>
+      )}
 
       {/* Part Tabs Bar */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -501,6 +555,17 @@ export function ExamRoomWorkspace({
         isSubmitting={isSubmitting}
         onClose={() => setIsSubmitModalOpen(false)}
         onConfirmSubmit={() => void handleConfirmSubmit()}
+      />
+
+      {/* Abandon Session Confirmation Modal */}
+      <AbandonAttemptModal
+        isOpen={isAbandonModalOpen}
+        examTitle={overview.examTitle}
+        attemptCode={overview.attemptCode}
+        mode={overview.mode}
+        isAbandoning={isAbandoning}
+        onClose={() => setIsAbandonModalOpen(false)}
+        onConfirmAbandon={() => void handleConfirmAbandon()}
       />
     </div>
   );

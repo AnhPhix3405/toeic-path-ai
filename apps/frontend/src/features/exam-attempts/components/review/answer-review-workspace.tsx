@@ -79,6 +79,11 @@ export function AnswerReviewWorkspace({
       activeQuestion?.imageUrl
   );
 
+  const fullTestAudioUrl =
+    review.examType === "full_test" && review.fullAudioUrl?.trim()
+      ? review.fullAudioUrl.trim()
+      : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
       {/* Top Bar */}
@@ -115,6 +120,22 @@ export function AnswerReviewWorkspace({
           </Button>
         </div>
       </header>
+
+      {/* Sticky Full Test Audio Bar for Listening Review */}
+      {fullTestAudioUrl && (
+        <div
+          data-testid="review-full-test-audio-bar"
+          className="sticky top-14 z-10 border-b border-indigo-100 dark:border-indigo-900/60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm"
+        >
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-2">
+            <ExamAudioPlayer
+              src={fullTestAudioUrl}
+              label="Âm thanh toàn bài thi (Full Test Listening Part 1–4)"
+              compact
+            />
+          </div>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <ReviewFilterBar

@@ -11,6 +11,7 @@ import {
   Play,
   RefreshCw,
   Trophy,
+  XCircle,
 } from "lucide-react";
 import {
   Table,
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CodeBadge } from "@/components/common/code-badge";
 import { ScorePassBadge } from "@/features/exam-attempts/components/result/score-pass-badge";
+import { AbandonAttemptModal } from "@/features/exam-attempts/components/room/abandon-attempt-modal";
 import {
   ExamAttemptHistoryItem,
   ExamAttemptStatus,
@@ -52,6 +54,8 @@ export interface AttemptHistoryTableProps {
   onPageChange: (page: number) => void;
   onLimitChange: (limit: 10 | 20) => void;
   onResetFilters: () => void;
+  onAbandonAttempt?: (attemptId: string) => Promise<unknown> | void;
+  isAbandoning?: boolean;
 }
 
 const STATUS_BADGE: Record<
@@ -98,8 +102,12 @@ export function AttemptHistoryTable({
   onPageChange,
   onLimitChange,
   onResetFilters,
+  onAbandonAttempt,
+  isAbandoning = false,
 }: AttemptHistoryTableProps) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
+  const [abandonTarget, setAbandonTarget] =
+    useState<ExamAttemptHistoryItem | null>(null);
   const [pageJumpInput, setPageJumpInput] = useState(String(page));
   const [prevPage, setPrevPage] = useState(page);
   const [localFromDate, setLocalFromDate] = useState(fromDate);
@@ -386,16 +394,31 @@ export function AttemptHistoryTable({
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-1.5">
                         {item.status === "in_progress" ? (
-                          <Button
-                            asChild
-                            size="sm"
-                            className="h-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
-                          >
-                            <Link href={`/exam-attempts/${attemptUrlKey}`}>
-                              <Play className="w-3.5 h-3.5 mr-1" />
-                              Tiếp tục
-                            </Link>
-                          </Button>
+                          <>
+                            <Button
+                              asChild
+                              size="sm"
+                              className="h-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+                            >
+                              <Link href={`/exam-attempts/${attemptUrlKey}`}>
+                                <Play className="w-3.5 h-3.5 mr-1" />
+                                Tiếp tục
+                              </Link>
+                            </Button>
+                            {onAbandonAttempt && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isAbandoning}
+                                onClick={() => setAbandonTarget(item)}
+                                className="h-8 rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40 text-xs cursor-pointer"
+                              >
+                                <XCircle className="w-3.5 h-3.5 mr-1" />
+                                Hủy phiên
+                              </Button>
+                            )}
+                          </>
                         ) : isGraded ? (
                           <>
                             <Button
@@ -508,6 +531,26 @@ export function AttemptHistoryTable({
           </Button>
         </div>
       </div>
+
+      {onAbandonAttempt && (
+        <AbandonAttemptModal
+          isOpen={Boolean(abandonTarget)}
+          examTitle={abandonTarget?.examTitle}
+          attemptCode={abandonTarget?.attemptCode}
+          mode={abandonTarget?.mode}
+          isAbandoning={isAbandoning}
+          onClose={() => setAbandonTarget(null)}
+          onConfirmAbandon={async () => {
+            if (!abandonTarget) return;
+            try {
+              await onAbandonAttempt(abandonTarget.attemptId);
+              setAbandonTarget(null);
+            } catch {
+              // Caller handles error toast
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
