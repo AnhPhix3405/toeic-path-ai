@@ -240,6 +240,166 @@ describe('ExamsPublishingService', () => {
 
       await expect(service.validatePublishChecklist(exam)).resolves.not.toThrow();
     });
+
+    const buildFullTestQuestions = (options?: {
+      withListeningAudio?: boolean;
+      withPart1Image?: boolean;
+    }) => {
+      const withListeningAudio = options?.withListeningAudio ?? true;
+      const withPart1Image = options?.withPart1Image ?? true;
+      const counts: Record<number, number> = {
+        1: 6,
+        2: 25,
+        3: 39,
+        4: 30,
+        5: 30,
+        6: 16,
+        7: 54,
+      };
+      const items: ReturnType<typeof createValidQuestion>[] = [];
+      let orderIndex = 1;
+      for (let part = 1; part <= 7; part++) {
+        for (let i = 0; i < counts[part]; i++) {
+          const q = createValidQuestion(part, orderIndex++);
+          if (part === 1) {
+            q.question.mediaResources = [
+              ...(withPart1Image
+                ? [
+                    {
+                      resourceType: MediaResourceType.IMAGE,
+                      fileUrl: 'https://cdn/img.png',
+                      isDeleted: false,
+                    },
+                  ]
+                : []),
+              ...(withListeningAudio
+                ? [
+                    {
+                      resourceType: MediaResourceType.AUDIO,
+                      fileUrl: 'https://cdn/audio.mp3',
+                      isDeleted: false,
+                    },
+                  ]
+                : []),
+            ];
+          } else if (part === 2 && !withListeningAudio) {
+            q.question.mediaResources = [];
+          } else if ((part === 3 || part === 4) && !withListeningAudio) {
+            q.question.questionGroup!.mediaResources = [];
+          }
+          items.push(q);
+        }
+      }
+      return items;
+    };
+
+    it('should pass for full_test with fullAudioUrl when Part 1 has only image and Parts 1-4 have no per-question audio', async () => {
+      const exam = {
+        id: 'exam-full-1',
+        type: ExamType.FULL_TEST,
+        status: ExamStatus.DRAFT,
+        fullAudioUrl: 'https://cdn/full-test-audio.mp3',
+        sections: [],
+        questions: buildFullTestQuestions({ withListeningAudio: false, withPart1Image: true }),
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).resolves.not.toThrow();
+    });
+
+    it('should fail for full_test with fullAudioUrl if any Part 1 question is missing image', async () => {
+      const questions = buildFullTestQuestions({ withListeningAudio: false, withPart1Image: true });
+      questions[0].question.mediaResources = [];
+
+      const exam = {
+        id: 'exam-full-2',
+        type: ExamType.FULL_TEST,
+        status: ExamStatus.DRAFT,
+        fullAudioUrl: 'https://cdn/full-test-audio.mp3',
+        sections: [],
+        questions,
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ERR_EXAM_INVALID_QUESTIONS',
+          invalidQuestionIds: [questions[0].question.id],
+        }),
+      });
+    });
+
+    it('should fail with ERR_EXAM_MISSING_FULL_AUDIO for full_test without fullAudioUrl when Listening questions have no audio', async () => {
+      const exam = {
+        id: 'exam-full-3',
+        type: ExamType.FULL_TEST,
+        status: ExamStatus.DRAFT,
+        fullAudioUrl: null,
+        sections: [],
+        questions: buildFullTestQuestions({ withListeningAudio: false, withPart1Image: true }),
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ERR_EXAM_MISSING_FULL_AUDIO',
+        }),
+      });
+    });
+
+    it('should pass for full_test without fullAudioUrl when all Listening questions have per-question/group audio', async () => {
+      const exam = {
+        id: 'exam-full-4',
+        type: ExamType.FULL_TEST,
+        status: ExamStatus.DRAFT,
+        fullAudioUrl: null,
+        sections: [],
+        questions: buildFullTestQuestions({ withListeningAudio: true, withPart1Image: true }),
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).resolves.not.toThrow();
+    });
+
+    it('should still fail for placement_test when Listening questions (Part 1-4) are missing audio', async () => {
+      const listening = Array.from({ length: 10 }, (_, i) => {
+        const q = createValidQuestion(2, i + 1);
+        q.question.mediaResources = [];
+        return q;
+      });
+      const reading = Array.from({ length: 10 }, (_, i) => createValidQuestion(5, i + 11));
+
+      const exam = {
+        id: 'exam-placement-1',
+        type: ExamType.PLACEMENT_TEST,
+        status: ExamStatus.DRAFT,
+        fullAudioUrl: 'https://cdn/ignored-for-placement.mp3',
+        sections: [],
+        questions: [...listening, ...reading],
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ERR_EXAM_INVALID_QUESTIONS',
+        }),
+      });
+    });
+
+    it('should still fail for mini_test when Part 3/4 group is missing audio', async () => {
+      const q = createValidQuestion(3, 1);
+      q.question.questionGroup!.mediaResources = [];
+
+      const exam = {
+        id: 'exam-mini-p3',
+        type: ExamType.MINI_TEST,
+        status: ExamStatus.DRAFT,
+        sections: [{ part: { partNumber: 3 }, targetQuestionsCount: 1 }],
+        questions: [q],
+      } as unknown as Exam;
+
+      await expect(service.validatePublishChecklist(exam)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ERR_EXAM_INVALID_QUESTIONS',
+          invalidQuestionIds: [q.question.id],
+        }),
+      });
+    });
   });
 
   describe('publish', () => {

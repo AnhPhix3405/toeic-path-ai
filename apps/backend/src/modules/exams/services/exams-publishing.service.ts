@@ -136,7 +136,10 @@ export class ExamsPublishingService {
     }
 
     // 3. Kiểm tra trạng thái câu hỏi, Single Choice Invariant, Media & Context
+    const isFullTest = exam.type === ExamType.FULL_TEST;
+    const hasFullAudio = Boolean(exam.fullAudioUrl?.trim());
     const invalidQuestionIds: string[] = [];
+    let hasListeningQuestionMissingAudio = false;
 
     for (const eq of questions) {
       const q = eq.question;
@@ -162,26 +165,47 @@ export class ExamsPublishingService {
       const partNum = eq.section?.part?.partNumber;
       const mediaList = q.mediaResources?.filter((m) => !m.isDeleted && Boolean(m.fileUrl)) ?? [];
 
-      // Part 1: Bắt buộc cả Image VÀ Audio
+      // Part 1:
+      // - Luôn bắt buộc Ảnh (IMAGE) cho mọi loại đề.
+      // - Audio lẻ chỉ bắt buộc với Mini Test / Placement Test;
+      //   với Full Test, miễn Audio lẻ nếu đề đã gắn file nghe tổng (fullAudioUrl).
       if (partNum === 1) {
         const hasImage = mediaList.some((m) => m.resourceType === MediaResourceType.IMAGE);
         const hasAudio = mediaList.some((m) => m.resourceType === MediaResourceType.AUDIO);
-        if (!hasImage || !hasAudio) {
+        if (!hasImage) {
           invalidQuestionIds.push(q.id);
           continue;
         }
+        if (!hasAudio) {
+          if (!isFullTest) {
+            invalidQuestionIds.push(q.id);
+            continue;
+          }
+          if (!hasFullAudio) {
+            hasListeningQuestionMissingAudio = true;
+          }
+        }
       }
 
-      // Part 2: Bắt buộc Audio
+      // Part 2:
+      // - Mini Test / Placement Test: bắt buộc Audio lẻ.
+      // - Full Test: miễn Audio lẻ nếu đề đã gắn file nghe tổng (fullAudioUrl).
       if (partNum === 2) {
         const hasAudio = mediaList.some((m) => m.resourceType === MediaResourceType.AUDIO);
         if (!hasAudio) {
-          invalidQuestionIds.push(q.id);
-          continue;
+          if (!isFullTest) {
+            invalidQuestionIds.push(q.id);
+            continue;
+          }
+          if (!hasFullAudio) {
+            hasListeningQuestionMissingAudio = true;
+          }
         }
       }
 
-      // Part 3, 4: Bắt buộc Audio (tại QuestionGroup hoặc Question)
+      // Part 3, 4:
+      // - Mini Test / Placement Test: bắt buộc Audio (tại QuestionGroup hoặc Question).
+      // - Full Test: miễn Audio lẻ nếu đề đã gắn file nghe tổng (fullAudioUrl).
       if (partNum === 3 || partNum === 4) {
         const groupMedia =
           q.questionGroup?.mediaResources?.filter((m) => !m.isDeleted && Boolean(m.fileUrl)) ?? [];
@@ -189,12 +213,17 @@ export class ExamsPublishingService {
           groupMedia.some((m) => m.resourceType === MediaResourceType.AUDIO) ||
           mediaList.some((m) => m.resourceType === MediaResourceType.AUDIO);
         if (!hasAudio) {
-          invalidQuestionIds.push(q.id);
-          continue;
+          if (!isFullTest) {
+            invalidQuestionIds.push(q.id);
+            continue;
+          }
+          if (!hasFullAudio) {
+            hasListeningQuestionMissingAudio = true;
+          }
         }
       }
 
-      // Part 6, 7: Nhóm câu hỏi bắt buộc context bài đọc không được rỗng
+      // Part 6, 7: Nhóm câu hỏi bắt buộc context bài đọc không được rỗng (Markdown hợp lệ, không cần ảnh)
       if (partNum === 6 || partNum === 7) {
         if (q.questionGroup) {
           const context = q.questionGroup.context?.trim();
@@ -211,6 +240,14 @@ export class ExamsPublishingService {
         message: `Đề thi chứa ${invalidQuestionIds.length} câu hỏi không hợp lệ (chưa xuất bản, thiếu media, sai đáp án đúng hoặc thiếu context).`,
         code: 'ERR_EXAM_INVALID_QUESTIONS',
         invalidQuestionIds,
+      });
+    }
+
+    if (isFullTest && !hasFullAudio && hasListeningQuestionMissingAudio) {
+      throw new BadRequestException({
+        message:
+          'Đề thi Full Test chưa có file nghe tổng (Full Audio) và còn câu hỏi Listening (Part 1-4) thiếu file nghe. Vui lòng đính kèm file nghe tổng cho đề thi trước khi xuất bản.',
+        code: 'ERR_EXAM_MISSING_FULL_AUDIO',
       });
     }
 
