@@ -1,4 +1,4 @@
-import { Question, QuestionStatus } from "./question";
+import { Question, QuestionGroup, QuestionStatus } from "./question";
 
 export type QuestionReviewAction =
   | "approved"
@@ -18,8 +18,52 @@ export interface QueryReviewQueueParams {
   topicIds?: string[];
   creatorId?: string;
   search?: string;
+  scope?: "all" | "standalone";
   page?: number;
   limit?: number;
+}
+
+export interface ReviewGroupQueueItem extends QuestionGroup {
+  createdBy?: string;
+  creator?: {
+    id: string;
+    fullName?: string;
+    email?: string;
+  } | null;
+}
+
+export interface PaginatedGroupReviewQueue {
+  items: ReviewGroupQueueItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface ApproveQuestionGroupDto {
+  emergencyBypass?: boolean;
+  feedback?: string;
+}
+
+export interface FeedbackQuestionGroupDto {
+  feedback: string;
+}
+
+export interface BatchApproveQuestionGroupsDto {
+  groupIds: string[];
+  emergencyBypass?: boolean;
+}
+
+export interface GroupReviewActionResponse {
+  groupId: string;
+  status: QuestionStatus;
+  updatedCount: number;
+  updatedAt: string;
+}
+
+export interface BatchGroupReviewResponse {
+  approvedGroupsCount: number;
+  approvedQuestionsCount: number;
+  skipped: Array<{ groupId: string; reason: string }>;
 }
 
 export interface PaginatedReviewQueue {

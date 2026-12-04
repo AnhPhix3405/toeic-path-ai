@@ -158,6 +158,16 @@ vi.mock("@/hooks/use-question-reviews", () => ({
   useQuickFixApprove: () => ({ mutateAsync: mockQuickFix, isPending: false }),
   useRequestRevision: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRejectQuestion: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useGroupReviewQueue: () => ({
+    data: { items: [], total: 0, page: 1, limit: 20 },
+    isLoading: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+  useApproveQuestionGroup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRequestRevisionGroup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRejectQuestionGroup: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useBatchApproveQuestionGroups: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useQuestionHistories: () => ({
     data: [
       {

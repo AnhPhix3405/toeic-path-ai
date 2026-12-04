@@ -1,8 +1,14 @@
 import apiClient from "./api-client";
 import {
   ApproveQuestionDto,
+  ApproveQuestionGroupDto,
+  BatchApproveQuestionGroupsDto,
   BatchApproveQuestionsDto,
+  BatchGroupReviewResponse,
   BatchReviewResponse,
+  FeedbackQuestionGroupDto,
+  GroupReviewActionResponse,
+  PaginatedGroupReviewQueue,
   PaginatedReviewQueue,
   QueryReviewQueueParams,
   QuestionHistoryItem,
@@ -144,6 +150,79 @@ export const questionReviewsService = {
       `/questions/reviews/${id}/histories`
     );
     return unwrapResponse<QuestionHistoryItem[]>(response) ?? [];
+  },
+
+  /**
+   * GET /api/v1/questions/reviews/group-queue
+   */
+  async getGroupReviewQueue(
+    params?: QueryReviewQueueParams
+  ): Promise<PaginatedGroupReviewQueue> {
+    const response = await apiClient.get<PaginatedGroupReviewQueue>(
+      "/questions/reviews/group-queue",
+      {
+        params,
+        paramsSerializer: {
+          indexes: null,
+        },
+      }
+    );
+    return unwrapResponse<PaginatedGroupReviewQueue>(response);
+  },
+
+  /**
+   * POST /api/v1/questions/reviews/groups/:groupId/approve
+   */
+  async approveQuestionGroup(
+    groupId: string,
+    dto: ApproveQuestionGroupDto
+  ): Promise<GroupReviewActionResponse> {
+    const response = await apiClient.post<GroupReviewActionResponse>(
+      `/questions/reviews/groups/${groupId}/approve`,
+      dto
+    );
+    return unwrapResponse<GroupReviewActionResponse>(response);
+  },
+
+  /**
+   * POST /api/v1/questions/reviews/groups/:groupId/request-revision
+   */
+  async requestRevisionGroup(
+    groupId: string,
+    dto: FeedbackQuestionGroupDto
+  ): Promise<GroupReviewActionResponse> {
+    const response = await apiClient.post<GroupReviewActionResponse>(
+      `/questions/reviews/groups/${groupId}/request-revision`,
+      dto
+    );
+    return unwrapResponse<GroupReviewActionResponse>(response);
+  },
+
+  /**
+   * POST /api/v1/questions/reviews/groups/:groupId/reject
+   */
+  async rejectQuestionGroup(
+    groupId: string,
+    dto: FeedbackQuestionGroupDto
+  ): Promise<GroupReviewActionResponse> {
+    const response = await apiClient.post<GroupReviewActionResponse>(
+      `/questions/reviews/groups/${groupId}/reject`,
+      dto
+    );
+    return unwrapResponse<GroupReviewActionResponse>(response);
+  },
+
+  /**
+   * POST /api/v1/questions/reviews/groups/batch-approve
+   */
+  async batchApproveGroups(
+    dto: BatchApproveQuestionGroupsDto
+  ): Promise<BatchGroupReviewResponse> {
+    const response = await apiClient.post<BatchGroupReviewResponse>(
+      "/questions/reviews/groups/batch-approve",
+      dto
+    );
+    return unwrapResponse<BatchGroupReviewResponse>(response);
   },
 
   /**

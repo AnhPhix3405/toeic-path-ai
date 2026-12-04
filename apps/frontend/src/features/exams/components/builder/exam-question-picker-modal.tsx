@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   CheckSquare,
@@ -87,14 +87,25 @@ export function ExamQuestionPickerModal({
   const isGroupPart = GROUP_PART_NUMBERS.includes(partNumber);
   const isServerDriven = Boolean(onServerSearchChange);
 
-  // Debounce server-side search query
+  const onServerSearchChangeRef = useRef(onServerSearchChange);
+  const lastSentSearchRef = useRef("");
+
   useEffect(() => {
-    if (!onServerSearchChange) return;
+    onServerSearchChangeRef.current = onServerSearchChange;
+  }, [onServerSearchChange]);
+
+  // Debounce server-side search query (only fire when trimmed search actually changes)
+  useEffect(() => {
+    const cb = onServerSearchChangeRef.current;
+    if (!cb) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed === lastSentSearchRef.current) return;
     const timer = setTimeout(() => {
-      onServerSearchChange(searchQuery.trim());
+      lastSentSearchRef.current = trimmed;
+      onServerSearchChangeRef.current?.(trimmed);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, onServerSearchChange]);
+  }, [searchQuery]);
 
   const existingSet = useMemo(
     () => new Set(existingQuestionIds),

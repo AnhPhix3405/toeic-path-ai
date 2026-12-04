@@ -55,7 +55,11 @@ export function ReviewQueueFilters({
           <Input
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Tìm kiếm nội dung câu hỏi hoặc lời giải chờ duyệt..."
+            placeholder={
+              filter.tab === "group"
+                ? "Tìm theo mã nhóm, tiêu đề, đoạn văn hoặc câu hỏi con..."
+                : "Tìm kiếm nội dung câu hỏi hoặc lời giải chờ duyệt..."
+            }
             className="pl-10 pr-9 h-10 rounded-xl"
           />
           {localSearch && (
@@ -122,12 +126,22 @@ export function ReviewQueueFilters({
               <SelectValue placeholder="Phần thi (Part)" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả Part (1–7)</SelectItem>
-              {parts?.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  Part {p.partNumber}: {p.name}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">
+                {filter.tab === "group"
+                  ? "Tất cả Part nhóm (3, 4, 6, 7)"
+                  : "Tất cả Part đơn (1, 2, 5)"}
+              </SelectItem>
+              {parts
+                ?.filter((p) =>
+                  filter.tab === "group"
+                    ? [3, 4, 6, 7].includes(p.partNumber)
+                    : [1, 2, 5].includes(p.partNumber)
+                )
+                .map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    Part {p.partNumber}: {p.name}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </div>

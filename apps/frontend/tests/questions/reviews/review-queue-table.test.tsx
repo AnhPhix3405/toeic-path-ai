@@ -99,12 +99,14 @@ describe("ReviewQueueFilters & ReviewQueueTable (#1006, #1007, Maker-Checker Bat
         isFetching={false}
         onRefresh={onRefresh}
         filter={{
+          tab: "single",
           page: 1,
           limit: 20,
           search: "",
           partId: "all",
           topicId: "all",
           creatorId: "",
+          setTab: vi.fn(),
           setPage: vi.fn(),
           setLimit: vi.fn(),
           setSearch: vi.fn(),

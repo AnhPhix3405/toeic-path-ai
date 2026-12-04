@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -70,6 +70,19 @@ export default function ExamBuilderPage() {
   const [pickerPage, setPickerPage] = useState(1);
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerCodes, setPickerCodes] = useState<string[]>([]);
+
+  const handleServerSearchChange = useCallback((nextSearch: string) => {
+    setPickerSearch((prev) => {
+      if (prev === nextSearch) return prev;
+      setPickerPage(1);
+      return nextSearch;
+    });
+  }, []);
+
+  const handleServerCodesChange = useCallback((nextCodes: string[]) => {
+    setPickerCodes(nextCodes);
+    setPickerPage(1);
+  }, []);
   const [isAutoGenOpen, setIsAutoGenOpen] = useState(false);
   const [autoGenError, setAutoGenError] = useState<string | null>(null);
   const [checklistError, setChecklistError] =
@@ -341,14 +354,8 @@ export default function ExamBuilderPage() {
         serverTotalPages={publishedQuestionsData?.totalPages ?? 1}
         serverTotalItems={publishedQuestionsData?.total ?? 0}
         onServerPageChange={(nextPage) => setPickerPage(nextPage)}
-        onServerSearchChange={(nextSearch) => {
-          setPickerSearch(nextSearch);
-          setPickerPage(1);
-        }}
-        onServerCodesChange={(nextCodes) => {
-          setPickerCodes(nextCodes);
-          setPickerPage(1);
-        }}
+        onServerSearchChange={handleServerSearchChange}
+        onServerCodesChange={handleServerCodesChange}
         onClose={() => {
           setPickerSection(null);
           setPickerPage(1);
