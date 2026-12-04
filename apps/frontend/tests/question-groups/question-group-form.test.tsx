@@ -43,7 +43,7 @@ describe("QuestionGroupForm Component", () => {
     renderWithQuery(<QuestionGroupForm mode="create" />);
 
     expect(screen.getByPlaceholderText(/Ví dụ: Questions 153-155/i)).toBeDefined();
-    expect(screen.getByPlaceholderText(/Dán hoặc soạn thảo bài đọc/i)).toBeDefined();
+    expect(screen.getByPlaceholderText(/Dán nội dung bài đọc/i)).toBeDefined();
     expect(screen.getByText("Xem trước bài đọc")).toBeDefined();
     expect(screen.getByText("Tạo nhóm câu hỏi")).toBeDefined();
   });
@@ -66,7 +66,7 @@ describe("QuestionGroupForm Component", () => {
 
     renderWithQuery(<QuestionGroupForm mode="create" />);
 
-    const contextInput = screen.getByPlaceholderText(/Dán hoặc soạn thảo bài đọc/i);
+    const contextInput = screen.getByPlaceholderText(/Dán nội dung bài đọc/i);
     fireEvent.change(contextInput, {
       target: {
         value: "This is a detailed memo regarding corporate policy for all staff members.",
