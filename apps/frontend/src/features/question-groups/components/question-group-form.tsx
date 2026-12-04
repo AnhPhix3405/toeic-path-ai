@@ -137,7 +137,7 @@ export function QuestionGroupForm({
               <Textarea
                 {...register("context")}
                 disabled={isSubmitting}
-                placeholder="Dán hoặc soạn thảo bài đọc, email, thư từ hoặc đoạn văn bản ngữ cảnh chung tại đây..."
+                placeholder="Dán nội dung bài đọc, email, bảng biểu (hỗ trợ Markdown như **in đậm**, bảng | cột 1 | cột 2 |) trực tiếp tại đây — khung bên phải sẽ tự động xem trước..."
                 className={`min-h-[260px] rounded-xl text-sm leading-relaxed ${
                   errors.context ? "border-rose-500 focus-visible:ring-rose-500" : ""
                 }`}

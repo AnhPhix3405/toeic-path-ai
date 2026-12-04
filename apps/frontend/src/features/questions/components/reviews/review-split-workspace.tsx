@@ -24,6 +24,7 @@ import { QuestionDifficultyBadge } from "@/features/questions/components/questio
 import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
 import { AudioPlayer } from "@/features/media/components/audio-player";
 import { ImageLightbox } from "@/features/media/components/image-lightbox";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import {
   useQuestionGroupMedia,
   useQuestionMedia,
@@ -335,9 +336,9 @@ export function ReviewSplitWorkspace({
                   {question.questionGroup.title || "Đoạn văn chung"}
                 </span>
               </div>
-              <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
-                {question.questionGroup.context}
-              </p>
+              <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed max-h-60 overflow-y-auto">
+                <MarkdownContent content={question.questionGroup.context} />
+              </div>
             </div>
           )}
 

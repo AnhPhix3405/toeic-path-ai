@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { QuestionDifficultyBadge } from "@/features/questions/components/question-difficulty-badge";
 import { AudioPlayer } from "@/features/media/components/audio-player";
 import { ImageLightbox } from "@/features/media/components/image-lightbox";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import { useQuestionGroupMedia } from "@/hooks/use-media";
 import {
   useApproveQuestionGroup,
@@ -201,9 +202,10 @@ export function ReviewGroupSplitWorkspace({
             <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
               Nội dung đoạn văn / Hội thoại chung
             </span>
-            <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-              {group.context}
-            </p>
+            <MarkdownContent
+              content={group.context}
+              className="text-sm text-slate-800 dark:text-slate-200"
+            />
           </div>
 
           {/* All Child Questions in Order */}

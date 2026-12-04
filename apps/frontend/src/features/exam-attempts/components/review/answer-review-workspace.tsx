@@ -12,6 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import {
   AttemptReviewFilter,
   ExamAttemptReviewResponse,
@@ -199,8 +200,8 @@ export function AnswerReviewWorkspace({
                     )}
 
                     {activeGroup?.passageText && (
-                      <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                        {activeGroup.passageText}
+                      <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                        <MarkdownContent content={activeGroup.passageText} />
                       </div>
                     )}
 

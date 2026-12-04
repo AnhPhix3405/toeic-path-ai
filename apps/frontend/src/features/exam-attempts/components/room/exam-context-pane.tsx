@@ -14,6 +14,7 @@ import {
   ReadingFontScale,
 } from "@/types/exam-attempt";
 import { ExamAudioPlayer } from "../shared/exam-audio-player";
+import { MarkdownContent } from "@/components/common/markdown-content";
 
 export interface ExamContextPaneProps {
   question: QuestionDeliveryItem;
@@ -115,11 +116,11 @@ export function ExamContextPane({
       {passageText && (
         <div
           className={cn(
-            "whitespace-pre-wrap text-slate-800 dark:text-slate-200 font-normal",
+            "text-slate-800 dark:text-slate-200 font-normal",
             FONT_SCALE_CLASSES[readingFontScale]
           )}
         >
-          {passageText}
+          <MarkdownContent content={passageText} />
         </div>
       )}
 

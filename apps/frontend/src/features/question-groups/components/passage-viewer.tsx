@@ -1,5 +1,6 @@
 import React from "react";
 import { BookOpen } from "lucide-react";
+import { MarkdownContent } from "@/components/common/markdown-content";
 
 interface PassageViewerProps {
   title?: string | null;
@@ -30,9 +31,9 @@ export function PassageViewer({
 
       {/* Passage Context Body with Independent Scroll (PM Point 5) */}
       <div
-        className={`p-6 overflow-y-auto text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-sans whitespace-pre-wrap select-text ${maxHeight}`}
+        className={`p-6 overflow-y-auto text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-sans select-text ${maxHeight}`}
       >
-        {context}
+        <MarkdownContent content={context} />
       </div>
     </div>
   );

@@ -185,8 +185,9 @@ export function ExamPublishingPanel({
                 checklistError.invalidQuestionIds.length > 0 && (
                   <div className="pt-1">
                     <p className="font-semibold">
-                      Danh sách mã câu hỏi cần kiểm tra lại (thiếu Audio/Hình
-                      ảnh hoặc thiếu đoạn văn):
+                      {type === "full_test"
+                        ? "Danh sách mã câu hỏi cần kiểm tra lại (thiếu ảnh Part 1, chưa xuất bản hoặc thiếu đoạn văn):"
+                        : "Danh sách mã câu hỏi cần kiểm tra lại (thiếu Audio/Hình ảnh, chưa xuất bản hoặc thiếu đoạn văn):"}
                     </p>
                     <ul className="list-disc list-inside font-mono text-[11px] space-y-0.5 mt-1">
                       {checklistError.invalidQuestionIds.map((qid) => (
