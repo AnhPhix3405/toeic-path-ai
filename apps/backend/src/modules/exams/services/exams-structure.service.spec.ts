@@ -619,4 +619,93 @@ describe('ExamsStructureService - Configure & Get Structure', () => {
       await expect(service.autoGenerate('exam-01', { version: 1 }, teacherUser)).rejects.toThrow();
     });
   });
+
+  describe('getStructure', () => {
+    it('should include questionCode, groupCode, and groupTitle for single and grouped questions', async () => {
+      (mockExamRepo.findOne as jest.Mock).mockResolvedValueOnce({
+        id: 'exam-01',
+        title: 'Demo Exam',
+        slug: 'demo-exam',
+        type: ExamType.FULL_TEST,
+        status: ExamStatus.DRAFT,
+        version: 2,
+        createdBy: teacherUser.id,
+        isDeleted: false,
+        sections: [
+          {
+            id: 'sec-01',
+            examId: 'exam-01',
+            partId: 'part-1',
+            part: sampleParts[0],
+            targetQuestionsCount: 6,
+            targetDurationMinutes: null,
+          },
+          {
+            id: 'sec-03',
+            examId: 'exam-01',
+            partId: 'part-3',
+            part: sampleParts[2],
+            targetQuestionsCount: 39,
+            targetDurationMinutes: null,
+          },
+        ],
+        questions: [
+          {
+            id: 'eq-1',
+            examId: 'exam-01',
+            examSectionId: 'sec-01',
+            questionId: 'q-01',
+            orderIndex: 1,
+            questionGroupId: null,
+            groupOrder: null,
+            question: {
+              id: 'q-01',
+              questionCode: 'Q-00001',
+              part: sampleParts[0],
+              difficulty: 'medium',
+              content: null,
+              questionGroup: null,
+            },
+          },
+          {
+            id: 'eq-2',
+            examId: 'exam-01',
+            examSectionId: 'sec-03',
+            questionId: 'q-32',
+            orderIndex: 2,
+            questionGroupId: 'grp-01',
+            groupOrder: 1,
+            question: {
+              id: 'q-32',
+              questionCode: 'Q-00032',
+              part: sampleParts[2],
+              difficulty: 'medium',
+              content: 'Where are the speakers?',
+              questionGroup: {
+                id: 'grp-01',
+                groupCode: 'QG-00001',
+                title: 'Conversation 1',
+              },
+            },
+          },
+        ],
+      });
+
+      const result = await service.getStructure('demo-exam', teacherUser);
+
+      expect(result.questions[0]).toMatchObject({
+        questionId: 'q-01',
+        questionCode: 'Q-00001',
+        groupCode: null,
+        groupTitle: null,
+      });
+      expect(result.questions[1]).toMatchObject({
+        questionId: 'q-32',
+        questionCode: 'Q-00032',
+        questionGroupId: 'grp-01',
+        groupCode: 'QG-00001',
+        groupTitle: 'Conversation 1',
+      });
+    });
+  });
 });

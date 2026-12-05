@@ -666,7 +666,7 @@ export class ExamsStructureService {
           relations: {
             sections: { part: true },
             questions: {
-              question: { part: true },
+              question: { part: true, questionGroup: true },
             },
           },
           order: {
@@ -678,7 +678,7 @@ export class ExamsStructureService {
           relations: {
             sections: { part: true },
             questions: {
-              question: { part: true },
+              question: { part: true, questionGroup: true },
             },
           },
           order: {
@@ -728,8 +728,11 @@ export class ExamsStructureService {
         examId: eq.examId,
         examSectionId: eq.examSectionId,
         questionId: eq.questionId,
+        questionCode: eq.question?.questionCode,
         orderIndex: eq.orderIndex,
         questionGroupId: eq.questionGroupId,
+        groupCode: eq.question?.questionGroup?.groupCode ?? null,
+        groupTitle: eq.question?.questionGroup?.title ?? null,
         groupOrder: eq.groupOrder,
         partNumber: eq.question?.part?.partNumber,
         difficulty: eq.question?.difficulty ?? undefined,

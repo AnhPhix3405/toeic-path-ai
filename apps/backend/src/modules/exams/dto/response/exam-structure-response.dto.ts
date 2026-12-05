@@ -16,11 +16,20 @@ export class ExamQuestionResponseDto {
   @ApiProperty({ example: '30000000-0000-4000-8000-000000000001' })
   questionId!: string;
 
+  @ApiPropertyOptional({ example: 'Q-00001' })
+  questionCode?: string;
+
   @ApiProperty({ example: 1 })
   orderIndex!: number;
 
   @ApiPropertyOptional({ example: '40000000-0000-4000-8000-000000000001', nullable: true })
   questionGroupId!: string | null;
+
+  @ApiPropertyOptional({ example: 'QG-00001', nullable: true })
+  groupCode?: string | null;
+
+  @ApiPropertyOptional({ example: 'Part 3 Conversation 1', nullable: true })
+  groupTitle?: string | null;
 
   @ApiPropertyOptional({ example: 1, nullable: true })
   groupOrder!: number | null;
