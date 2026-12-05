@@ -55,6 +55,7 @@ export function ExamRoomWorkspace({
   const isAbandoningRef = useRef(false);
 
   const hydrateAttempt = useExamRoomStore((s) => s.hydrateAttempt);
+  const updateServerClock = useExamRoomStore((s) => s.updateServerClock);
   const clearAttemptSession = useExamRoomStore((s) => s.clearAttemptSession);
   const setActiveOrderIndex = useExamRoomStore((s) => s.setActiveOrderIndex);
   const setActivePart = useExamRoomStore((s) => s.setActivePart);
@@ -64,6 +65,7 @@ export function ExamRoomWorkspace({
 
   const session = useExamRoomStore((s) => s.sessions[attemptId]);
 
+  // Hydrate answers only when attemptId or delivery.questions changes so overview refetches never clobber newer answers
   useEffect(() => {
     hydrateAttempt({
       attemptId,
@@ -72,15 +74,18 @@ export function ExamRoomWorkspace({
       questions: delivery.questions,
       isExpired: overview.isExpired || overview.status !== "in_progress",
     });
-  }, [
-    attemptId,
-    overview.expiresAt,
-    overview.serverTimeNow,
-    overview.isExpired,
-    overview.status,
-    delivery.questions,
-    hydrateAttempt,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attemptId, delivery.questions, hydrateAttempt]);
+
+  useEffect(() => {
+    updateServerClock(attemptId, overview.serverTimeNow);
+  }, [attemptId, overview.serverTimeNow, updateServerClock]);
+
+  useEffect(() => {
+    if (overview.isExpired || overview.status !== "in_progress") {
+      lockExpired(attemptId);
+    }
+  }, [attemptId, overview.isExpired, overview.status, lockExpired]);
 
   const isLockedExpired =
     Boolean(session?.isLockedExpired) ||
@@ -138,6 +143,7 @@ export function ExamRoomWorkspace({
     handleToggleReview,
     flushPendingBatch,
     flushOnExpire,
+    flushBeforeSubmit,
     syncStatus,
     pendingCount,
   } = useExamAutosave({
@@ -193,12 +199,10 @@ export function ExamRoomWorkspace({
     }/result`;
 
     try {
-      if (pendingCount > 0) {
-        try {
-          await flushPendingBatch({ manual: true, allowWhenLocked: true });
-        } catch {
-          // Best-effort offline flush before submit
-        }
+      try {
+        await flushBeforeSubmit();
+      } catch {
+        // Best-effort offline flush before submit
       }
 
       await examAttemptsService.submitAttempt(overview.id);
@@ -227,8 +231,7 @@ export function ExamRoomWorkspace({
   }, [
     overview.id,
     overview.attemptCode,
-    pendingCount,
-    flushPendingBatch,
+    flushBeforeSubmit,
     clearAttemptSession,
     router,
   ]);
@@ -268,6 +271,9 @@ export function ExamRoomWorkspace({
       const target = event.target as HTMLElement | null;
       if (
         isLockedExpired ||
+        isSubmitModalOpen ||
+        isAbandonModalOpen ||
+        isPaletteDrawerOpen ||
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
@@ -326,6 +332,9 @@ export function ExamRoomWorkspace({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     isLockedExpired,
+    isSubmitModalOpen,
+    isAbandonModalOpen,
+    isPaletteDrawerOpen,
     activeQuestion,
     activeOrderIndex,
     delivery.questions.length,

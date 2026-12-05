@@ -23,6 +23,28 @@ export interface PendingSyncItem {
   isMarkedForReview?: boolean;
   timeSpentSeconds: number;
   clientAnsweredAt: string;
+  mutationSeq?: number;
+}
+
+export interface ExpectedSyncedItemMeta {
+  mutationSeq?: number;
+  syncedTimeSpentSeconds?: number;
+}
+
+export interface PendingItemSnapshot {
+  payload: SaveAnswerDto;
+  mutationSeq: number;
+}
+
+export interface PendingBatchItemSnapshot {
+  payload: BatchAnswerItemDto;
+  mutationSeq: number;
+}
+
+let globalMutationSeq = 0;
+function allocateMutationSeq(existingSeq?: number): number {
+  globalMutationSeq = Math.max(globalMutationSeq + 1, (existingSeq ?? 0) + 1);
+  return globalMutationSeq;
 }
 
 export interface AttemptRoomSession {
@@ -78,12 +100,18 @@ interface ExamRoomStoreState {
     attemptId: string,
     questionId: string
   ) => SaveAnswerDto | null;
+  getPendingItemSnapshot: (
+    attemptId: string,
+    questionId: string
+  ) => PendingItemSnapshot | null;
   getPendingBatchPayload: (attemptId: string) => BatchAnswerItemDto[];
+  getPendingBatchSnapshot: (attemptId: string) => PendingBatchItemSnapshot[];
   getPendingCount: (attemptId: string) => number;
   markBatchSynced: (
     attemptId: string,
     questionIds: string[],
-    syncedServerTimeNow?: string
+    syncedServerTimeNow?: string,
+    expectedByQuestionId?: Record<string, ExpectedSyncedItemMeta>
   ) => void;
   clearPendingQueue: (attemptId: string) => void;
   setActivePart: (attemptId: string, partNumber: number) => void;
@@ -412,6 +440,7 @@ export const useExamRoomStore = create<ExamRoomStoreState>()(
             ),
             clientAnsweredAt:
               item.clientAnsweredAt ?? new Date().toISOString(),
+            mutationSeq: allocateMutationSeq(existing?.mutationSeq),
           };
 
           return {
@@ -436,10 +465,29 @@ export const useExamRoomStore = create<ExamRoomStoreState>()(
         return toSavePayload(pending);
       },
 
+      getPendingItemSnapshot: (attemptId, questionId) => {
+        const pending =
+          get().sessions[attemptId]?.pendingSyncQueue[questionId];
+        if (!pending) return null;
+        return {
+          payload: toSavePayload(pending),
+          mutationSeq: pending.mutationSeq ?? 0,
+        };
+      },
+
       getPendingBatchPayload: (attemptId) => {
         const queue = get().sessions[attemptId]?.pendingSyncQueue;
         if (!queue) return [];
         return Object.values(queue).map(toBatchItemPayload);
+      },
+
+      getPendingBatchSnapshot: (attemptId) => {
+        const queue = get().sessions[attemptId]?.pendingSyncQueue;
+        if (!queue) return [];
+        return Object.values(queue).map((item) => ({
+          payload: toBatchItemPayload(item),
+          mutationSeq: item.mutationSeq ?? 0,
+        }));
       },
 
       getPendingCount: (attemptId) => {
@@ -447,13 +495,39 @@ export const useExamRoomStore = create<ExamRoomStoreState>()(
         return queue ? Object.keys(queue).length : 0;
       },
 
-      markBatchSynced: (attemptId, questionIds, syncedServerTimeNow) => {
+      markBatchSynced: (
+        attemptId,
+        questionIds,
+        syncedServerTimeNow,
+        expectedByQuestionId
+      ) => {
         set((state) => {
           const session = state.sessions[attemptId];
           if (!session) return state;
 
           const nextQueue = { ...session.pendingSyncQueue };
           for (const qId of questionIds) {
+            const current = nextQueue[qId];
+            if (!current) continue;
+
+            const expected = expectedByQuestionId?.[qId];
+            if (
+              expected &&
+              (current.mutationSeq ?? 0) !== (expected.mutationSeq ?? 0)
+            ) {
+              // Keep newer local mutation that arrived while the previous request was in-flight
+              const syncedSeconds = clampTimeSpentSeconds(
+                expected.syncedTimeSpentSeconds ?? 0
+              );
+              nextQueue[qId] = {
+                ...current,
+                timeSpentSeconds: clampTimeSpentSeconds(
+                  current.timeSpentSeconds - syncedSeconds
+                ),
+              };
+              continue;
+            }
+
             delete nextQueue[qId];
           }
 

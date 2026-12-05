@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   CheckCircle2,
+  Copy,
+  ExternalLink,
   FileQuestion,
   Layers,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { QuestionDifficultyBadge } from "@/features/questions/components/question-difficulty-badge";
 import {
@@ -21,6 +26,91 @@ import {
 } from "@/types/exam";
 import { QuestionDifficulty } from "@/types/question";
 import { buildContiguousReorderPayload } from "@/lib/validations/exam.schema";
+
+type SectionDisplayBlock =
+  | {
+      kind: "single";
+      key: string;
+      item: ExamQuestionItem;
+    }
+  | {
+      kind: "group";
+      key: string;
+      groupId: string;
+      groupCode: string | null;
+      groupTitle: string | null;
+      items: ExamQuestionItem[];
+      startOrderIndex: number;
+      endOrderIndex: number;
+    };
+
+function LinkedCodeBadge({
+  code,
+  href,
+  label,
+  tone = "slate",
+}: {
+  code: string;
+  href: string;
+  label?: string;
+  tone?: "slate" | "indigo";
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      toast.success(`Đã sao chép mã ${code}`);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Không thể sao chép vào bộ nhớ tạm.");
+    }
+  };
+
+  const containerClasses =
+    tone === "indigo"
+      ? "border-indigo-200 dark:border-indigo-800 bg-indigo-50/90 dark:bg-indigo-950/70"
+      : "border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80";
+
+  const linkClasses =
+    tone === "indigo"
+      ? "text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50"
+      : "text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/50";
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border overflow-hidden max-w-full ${containerClasses}`}
+    >
+      <Link
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`Mở chi tiết ${code}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors hover:underline ${linkClasses}`}
+      >
+        {label && (
+          <span className="font-sans font-medium opacity-75">{label}</span>
+        )}
+        <span className="truncate">{code}</span>
+        <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
+      </Link>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={`Sao chép mã ${code}`}
+        title={`Sao chép mã ${code}`}
+        className="px-1.5 py-0.5 border-l border-inherit text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer shrink-0"
+      >
+        {copied ? (
+          <Check className="w-3 h-3 text-emerald-600" />
+        ) : (
+          <Copy className="w-3 h-3" />
+        )}
+      </button>
+    </span>
+  );
+}
 
 export interface ExamStructureWorkspaceProps {
   structure: ExamStructure;
@@ -72,6 +162,49 @@ export function ExamStructureWorkspace({
       (q) => q.examSectionId === effectiveSection.id
     );
   }, [sortedAllQuestions, effectiveSection]);
+
+  // Group contiguous questions sharing a questionGroupId into group cards (Part 3, 4, 6, 7)
+  const displayBlocks = useMemo<SectionDisplayBlock[]>(() => {
+    const blocks: SectionDisplayBlock[] = [];
+    for (const item of sectionQuestions) {
+      if (item.questionGroupId) {
+        const prev = blocks[blocks.length - 1];
+        if (prev && prev.kind === "group" && prev.groupId === item.questionGroupId) {
+          prev.items.push(item);
+          prev.endOrderIndex = item.orderIndex;
+          if (!prev.groupCode && item.groupCode) {
+            prev.groupCode = item.groupCode;
+          }
+          if (!prev.groupTitle && item.groupTitle) {
+            prev.groupTitle = item.groupTitle;
+          }
+        } else {
+          blocks.push({
+            kind: "group",
+            key: `group-${item.questionGroupId}-${item.orderIndex}`,
+            groupId: item.questionGroupId,
+            groupCode: item.groupCode ?? null,
+            groupTitle: item.groupTitle ?? null,
+            items: [item],
+            startOrderIndex: item.orderIndex,
+            endOrderIndex: item.orderIndex,
+          });
+        }
+      } else {
+        blocks.push({
+          kind: "single",
+          key: item.id,
+          item,
+        });
+      }
+    }
+    return blocks;
+  }, [sectionQuestions]);
+
+  const groupBlockCount = useMemo(
+    () => displayBlocks.filter((b) => b.kind === "group").length,
+    [displayBlocks]
+  );
 
   const handleMove = async (
     item: ExamQuestionItem,
@@ -201,6 +334,7 @@ export function ExamStructureWorkspace({
                 Đã nạp:{" "}
                 <strong>{effectiveSection.actualQuestionsCount ?? 0}</strong> /{" "}
                 <strong>{effectiveSection.targetQuestionsCount}</strong> câu hỏi
+                {groupBlockCount > 0 ? ` • ${groupBlockCount} nhóm câu hỏi` : ""}
                 {effectiveSection.targetDurationMinutes
                   ? ` • Thời lượng gợi ý luyện Part: ${effectiveSection.targetDurationMinutes} phút`
                   : ""}
@@ -221,7 +355,7 @@ export function ExamStructureWorkspace({
             )}
           </div>
 
-          {sectionQuestions.length === 0 ? (
+          {displayBlocks.length === 0 ? (
             <div className="p-10 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 space-y-2">
               <FileQuestion className="w-7 h-7 text-slate-400 mx-auto" />
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -233,83 +367,226 @@ export function ExamStructureWorkspace({
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
-              {sectionQuestions.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                      #{item.orderIndex}
-                    </span>
+            <div className="space-y-3">
+              {displayBlocks.map((block, blockIdx) => {
+                if (block.kind === "group") {
+                  const firstItem = block.items[0];
+                  const groupCodeDisplay =
+                    block.groupCode || block.groupId.slice(0, 8);
+                  const groupHref = `/question-groups/${
+                    block.groupCode || block.groupId
+                  }`;
+                  const orderRangeLabel =
+                    block.startOrderIndex === block.endOrderIndex
+                      ? `#${block.startOrderIndex}`
+                      : `#${block.startOrderIndex}–#${block.endOrderIndex}`;
 
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.questionGroupId && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                            <Layers className="w-3 h-3" />
-                            Nhóm #{item.questionGroupId.slice(0, 6)} (Câu{" "}
-                            {item.groupOrder ?? 1})
+                  return (
+                    <div
+                      key={block.key}
+                      data-testid={`exam-group-block-${block.groupId}`}
+                      className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs"
+                    >
+                      {/* Group Header */}
+                      <div className="px-4 py-3 bg-indigo-50/60 dark:bg-indigo-950/30 border-b border-indigo-100 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold shrink-0">
+                            {orderRangeLabel}
                           </span>
-                        )}
-                        {item.difficulty && (
-                          <QuestionDifficultyBadge
-                            difficulty={item.difficulty as QuestionDifficulty}
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-800 dark:text-indigo-200">
+                            <Layers className="w-3.5 h-3.5 shrink-0" />
+                            Nhóm
+                          </span>
+                          <LinkedCodeBadge
+                            code={groupCodeDisplay}
+                            href={groupHref}
+                            tone="indigo"
                           />
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            {block.items.length} câu
+                          </span>
+                          {block.groupTitle && (
+                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                              {block.groupTitle}
+                            </span>
+                          )}
+                        </div>
+
+                        {isDraft && (
+                          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              disabled={isMutating || blockIdx === 0}
+                              aria-label={`Di chuyển nhóm ${groupCodeDisplay} lên`}
+                              onClick={() => handleMove(firstItem, "up")}
+                              className="h-8 w-8 rounded-lg cursor-pointer bg-white dark:bg-slate-900"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              disabled={
+                                isMutating ||
+                                blockIdx === displayBlocks.length - 1
+                              }
+                              aria-label={`Di chuyển nhóm ${groupCodeDisplay} xuống`}
+                              onClick={() => handleMove(firstItem, "down")}
+                              className="h-8 w-8 rounded-lg cursor-pointer bg-white dark:bg-slate-900"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isMutating}
+                              onClick={() =>
+                                onRemoveQuestion(firstItem.questionId)
+                              }
+                              className="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-900 text-rose-600 hover:text-rose-700 border-rose-200 dark:border-rose-900 text-xs cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 mr-1" />
+                              Gỡ nhóm
+                            </Button>
+                          </div>
                         )}
                       </div>
 
-                      <p className="text-xs font-medium text-slate-900 dark:text-slate-100 line-clamp-2">
-                        {item.content ||
-                          "(Câu hỏi Audio / Đoạn văn nhóm không có văn bản riêng)"}
-                      </p>
+                      {/* Child Questions inside Group */}
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                        {block.items.map((item, childIdx) => {
+                          const qCodeDisplay =
+                            item.questionCode || item.questionId.slice(0, 8);
+                          const qHref = `/questions/${
+                            item.questionCode || item.questionId
+                          }`;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="px-4 py-2.5 flex items-start gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                            >
+                              <span className="w-7 h-7 rounded-md bg-slate-100 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                                #{item.orderIndex}
+                              </span>
+
+                              <div className="space-y-1 min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    Câu {item.groupOrder ?? childIdx + 1}
+                                  </span>
+                                  <LinkedCodeBadge
+                                    code={qCodeDisplay}
+                                    href={qHref}
+                                  />
+                                  {item.difficulty && (
+                                    <QuestionDifficultyBadge
+                                      difficulty={
+                                        item.difficulty as QuestionDifficulty
+                                      }
+                                    />
+                                  )}
+                                </div>
+
+                                <p className="text-xs font-medium text-slate-800 dark:text-slate-200 line-clamp-2">
+                                  {item.content ||
+                                    "(Câu hỏi Audio / Đoạn văn nhóm không có văn bản riêng)"}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
+                  );
+                }
+
+                // Single Question Card (Part 1, 2, 5)
+                const item = block.item;
+                const qCodeDisplay =
+                  item.questionCode || item.questionId.slice(0, 8);
+                const qHref = `/questions/${
+                  item.questionCode || item.questionId
+                }`;
+
+                return (
+                  <div
+                    key={block.key}
+                    data-testid={`exam-single-question-${item.questionId}`}
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        #{item.orderIndex}
+                      </span>
+
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <LinkedCodeBadge code={qCodeDisplay} href={qHref} />
+                          {item.difficulty && (
+                            <QuestionDifficultyBadge
+                              difficulty={item.difficulty as QuestionDifficulty}
+                            />
+                          )}
+                        </div>
+
+                        <p className="text-xs font-medium text-slate-900 dark:text-slate-100 line-clamp-2">
+                          {item.content ||
+                            "(Câu hỏi Audio / Đoạn văn nhóm không có văn bản riêng)"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isDraft && (
+                      <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          disabled={isMutating || blockIdx === 0}
+                          aria-label={`Di chuyển câu hỏi #${item.orderIndex} lên`}
+                          onClick={() => handleMove(item, "up")}
+                          className="h-8 w-8 rounded-lg cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          disabled={
+                            isMutating || blockIdx === displayBlocks.length - 1
+                          }
+                          aria-label={`Di chuyển câu hỏi #${item.orderIndex} xuống`}
+                          onClick={() => handleMove(item, "down")}
+                          className="h-8 w-8 rounded-lg cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isMutating}
+                          onClick={() => onRemoveQuestion(item.questionId)}
+                          className="h-8 px-2.5 rounded-lg text-rose-600 hover:text-rose-700 border-rose-200 dark:border-rose-900 text-xs cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1" />
+                          Gỡ câu
+                        </Button>
+                      </div>
+                    )}
                   </div>
-
-                  {isDraft && (
-                    <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        disabled={isMutating || idx === 0}
-                        aria-label={`Di chuyển câu hỏi #${item.orderIndex} lên`}
-                        onClick={() => handleMove(item, "up")}
-                        className="h-8 w-8 rounded-lg cursor-pointer"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        disabled={
-                          isMutating || idx === sectionQuestions.length - 1
-                        }
-                        aria-label={`Di chuyển câu hỏi #${item.orderIndex} xuống`}
-                        onClick={() => handleMove(item, "down")}
-                        className="h-8 w-8 rounded-lg cursor-pointer"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={isMutating}
-                        onClick={() => onRemoveQuestion(item.questionId)}
-                        className="h-8 px-2.5 rounded-lg text-rose-600 hover:text-rose-700 border-rose-200 dark:border-rose-900 text-xs cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 mr-1" />
-                        {item.questionGroupId ? "Gỡ nhóm" : "Gỡ câu"}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

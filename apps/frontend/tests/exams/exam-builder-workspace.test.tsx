@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ExamSectionsConfigurator } from "@/features/exams/components/builder/exam-sections-configurator";
 import { ExamQuestionPickerModal } from "@/features/exams/components/builder/exam-question-picker-modal";
+import { ExamStructureWorkspace } from "@/features/exams/components/builder/exam-structure-workspace";
 
 describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focus 3)", () => {
   beforeEach(() => {
@@ -132,5 +133,177 @@ describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focu
       sectionId: "sec-p3",
       questionGroupIds: ["grp-conv-1"],
     });
+  });
+
+  it("Rule #1013: renders clickable code links for single questions and groups contiguous group-part questions into group cards with group-level reorder & links", () => {
+    const onReorderQuestions = vi.fn();
+    const onRemoveQuestion = vi.fn();
+
+    render(
+      <ExamStructureWorkspace
+        structure={{
+          id: "ex-demo",
+          title: "ETS TOEIC DEMO",
+          slug: "ets-toeic-demo",
+          type: "full_test",
+          status: "draft",
+          version: 4,
+          totalQuestions: 6,
+          sections: [
+            {
+              id: "sec-p1",
+              examId: "ex-demo",
+              partId: "part-1",
+              partNumber: 1,
+              partName: "Photographs",
+              targetQuestionsCount: 6,
+              targetDurationMinutes: null,
+              actualQuestionsCount: 2,
+            },
+            {
+              id: "sec-p3",
+              examId: "ex-demo",
+              partId: "part-3",
+              partNumber: 3,
+              partName: "Conversations",
+              targetQuestionsCount: 39,
+              targetDurationMinutes: null,
+              actualQuestionsCount: 4,
+            },
+          ],
+          questions: [
+            {
+              id: "eq-1",
+              examId: "ex-demo",
+              examSectionId: "sec-p1",
+              questionId: "11111111-1111-4111-8111-111111111111",
+              questionCode: "Q-00001",
+              orderIndex: 1,
+              questionGroupId: null,
+              groupOrder: null,
+              partNumber: 1,
+              difficulty: "medium",
+              content: null,
+            },
+            {
+              id: "eq-2",
+              examId: "ex-demo",
+              examSectionId: "sec-p1",
+              questionId: "22222222-2222-4222-8222-222222222222",
+              orderIndex: 2,
+              questionGroupId: null,
+              groupOrder: null,
+              partNumber: 1,
+              difficulty: "easy",
+              content: null,
+            },
+            {
+              id: "eq-3",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-32",
+              questionCode: "Q-00032",
+              orderIndex: 3,
+              questionGroupId: "grp-a",
+              groupCode: "QG-00001",
+              groupTitle: "Conversation A",
+              groupOrder: 1,
+              partNumber: 3,
+              difficulty: "medium",
+              content: "Where are the speakers?",
+            },
+            {
+              id: "eq-4",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-33",
+              questionCode: "Q-00033",
+              orderIndex: 4,
+              questionGroupId: "grp-a",
+              groupCode: "QG-00001",
+              groupTitle: "Conversation A",
+              groupOrder: 2,
+              partNumber: 3,
+              difficulty: "medium",
+              content: "What does the man suggest?",
+            },
+            {
+              id: "eq-5",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-34",
+              questionCode: "Q-00034",
+              orderIndex: 5,
+              questionGroupId: "grp-b",
+              groupCode: "QG-00002",
+              groupTitle: "Conversation B",
+              groupOrder: 1,
+              partNumber: 3,
+              difficulty: "hard",
+              content: "Why is the woman calling?",
+            },
+            {
+              id: "eq-6",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-35",
+              questionCode: "Q-00035",
+              orderIndex: 6,
+              questionGroupId: "grp-b",
+              groupCode: "QG-00002",
+              groupTitle: "Conversation B",
+              groupOrder: 2,
+              partNumber: 3,
+              difficulty: "hard",
+              content: "What will happen next?",
+            },
+          ],
+        }}
+        onOpenQuestionPicker={vi.fn()}
+        onOpenAutoGenerate={vi.fn()}
+        onReorderQuestions={onReorderQuestions}
+        onRemoveQuestion={onRemoveQuestion}
+      />
+    );
+
+    // Part 1 (Single questions): code links with short code & UUID fallback
+    const q1Link = screen.getByRole("link", { name: /Q-00001/i });
+    expect(q1Link.getAttribute("href")).toBe("/questions/Q-00001");
+    expect(q1Link.getAttribute("target")).toBe("_blank");
+
+    const q2FallbackLink = screen.getByRole("link", { name: /22222222/i });
+    expect(q2FallbackLink.getAttribute("href")).toBe(
+      "/questions/22222222-2222-4222-8222-222222222222"
+    );
+
+    // Switch to Part 3 (Grouped part)
+    fireEvent.click(screen.getByRole("button", { name: /Part 3/i }));
+
+    expect(screen.getByTestId("exam-group-block-grp-a")).toBeTruthy();
+    expect(screen.getByTestId("exam-group-block-grp-b")).toBeTruthy();
+
+    // Group links to /question-groups/:code
+    const grpALink = screen.getByRole("link", { name: /QG-00001/i });
+    expect(grpALink.getAttribute("href")).toBe("/question-groups/QG-00001");
+
+    // Child question links inside group
+    const childLink = screen.getByRole("link", { name: /Q-00032/i });
+    expect(childLink.getAttribute("href")).toBe("/questions/Q-00032");
+
+    // Only 1 "Gỡ nhóm" button per group (2 groups -> 2 buttons, not 4)
+    expect(screen.getAllByRole("button", { name: /Gỡ nhóm/i })).toHaveLength(2);
+
+    // Moving Group B up reorders the entire contiguous group before Group A
+    fireEvent.click(
+      screen.getByRole("button", { name: /Di chuyển nhóm QG-00002 lên/i })
+    );
+    expect(onReorderQuestions).toHaveBeenCalledWith([
+      { questionId: "11111111-1111-4111-8111-111111111111", orderIndex: 1 },
+      { questionId: "22222222-2222-4222-8222-222222222222", orderIndex: 2 },
+      { questionId: "q-34", orderIndex: 3 },
+      { questionId: "q-35", orderIndex: 4 },
+      { questionId: "q-32", orderIndex: 5 },
+      { questionId: "q-33", orderIndex: 6 },
+    ]);
   });
 });

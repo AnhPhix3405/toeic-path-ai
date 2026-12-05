@@ -52,7 +52,10 @@ export function useExamAutosave({
   const debounceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map()
   );
-  const isFlushingRef = useRef(false);
+  const inFlightQuestionSavesRef = useRef<Map<string, Promise<void>>>(
+    new Map()
+  );
+  const activeFlushPromiseRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     if (questionEnteredAtRef.current === 0) {
@@ -160,14 +163,32 @@ export function useExamAutosave({
   );
 
   const flushPendingBatch = useCallback(
-    async (options?: { manual?: boolean; allowWhenLocked?: boolean }) => {
-      const store = useExamRoomStore.getState();
-      if (isFlushingRef.current) return;
+    async (options?: {
+      manual?: boolean;
+      allowWhenLocked?: boolean;
+      silent?: boolean;
+    }) => {
+      if (activeFlushPromiseRef.current) {
+        await activeFlushPromiseRef.current;
+        if (!options?.allowWhenLocked && !options?.manual) {
+          return;
+        }
+      }
+
       if (isLocked && !options?.allowWhenLocked) return;
 
-      const allItems = store.getPendingBatchPayload(attemptId);
-      if (allItems.length === 0) {
-        if (options?.manual) {
+      // Cancel pending debounce timers & wait for in-flight single saves so stale writes cannot race
+      clearAllDebounceTimers();
+      if (inFlightQuestionSavesRef.current.size > 0) {
+        await Promise.allSettled(
+          Array.from(inFlightQuestionSavesRef.current.values())
+        );
+      }
+
+      const store = useExamRoomStore.getState();
+      const allSnapshots = store.getPendingBatchSnapshot(attemptId);
+      if (allSnapshots.length === 0) {
+        if (options?.manual && !options?.silent) {
           onRefreshOverview?.();
           toast.success("Tất cả đáp án đã được đồng bộ mới nhất.");
         }
@@ -176,50 +197,155 @@ export function useExamAutosave({
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         store.setSyncStatus("offline");
-        if (options?.manual) {
-          toast.warning("Hiện đang ngoại tuyến. Đáp án sẽ tự đồng bộ khi có mạng.");
+        if (options?.manual && !options?.silent) {
+          toast.warning(
+            "Hiện đang ngoại tuyến. Đáp án sẽ tự đồng bộ khi có mạng."
+          );
         }
         return;
       }
 
-      isFlushingRef.current = true;
-      store.setSyncStatus("syncing");
+      const flushTask = (async () => {
+        useExamRoomStore.getState().setSyncStatus("syncing");
+        try {
+          for (let i = 0; i < allSnapshots.length; i += MAX_BATCH_SIZE) {
+            const chunk = allSnapshots.slice(i, i + MAX_BATCH_SIZE);
+            const res = await examAttemptsService.batchSaveAnswers(attemptId, {
+              answers: chunk.map((item) => item.payload),
+            });
 
-      try {
-        for (let i = 0; i < allItems.length; i += MAX_BATCH_SIZE) {
-          const chunk = allItems.slice(i, i + MAX_BATCH_SIZE);
-          const res = await examAttemptsService.batchSaveAnswers(attemptId, {
-            answers: chunk,
-          });
+            // Remove only unchanged questionIds (preserve newer edits made while batch was in-flight)
+            const processedIds = chunk.map((item) => item.payload.questionId);
+            const expectedByQuestionId = Object.fromEntries(
+              chunk.map((item) => [
+                item.payload.questionId,
+                {
+                  mutationSeq: item.mutationSeq,
+                  syncedTimeSpentSeconds: item.payload.timeSpentSeconds ?? 0,
+                },
+              ])
+            );
+            useExamRoomStore
+              .getState()
+              .markBatchSynced(
+                attemptId,
+                processedIds,
+                res.serverTimeNow,
+                expectedByQuestionId
+              );
 
-          // Remove all processed questionIds (both synced and terminal failedItems per PMR 025 #3)
-          const processedIds = chunk.map((item) => item.questionId);
+            if (res.failedCount > 0 && res.failedItems?.length > 0) {
+              toast.warning(
+                `Đã đồng bộ ${res.syncedCount} câu; có ${res.failedCount} câu không hợp lệ được bỏ qua.`
+              );
+            }
+          }
+
+          const remainingAfterFlush = useExamRoomStore
+            .getState()
+            .getPendingCount(attemptId);
           useExamRoomStore
             .getState()
-            .markBatchSynced(attemptId, processedIds, res.serverTimeNow);
-
-          if (res.failedCount > 0 && res.failedItems?.length > 0) {
-            toast.warning(
-              `Đã đồng bộ ${res.syncedCount} câu; có ${res.failedCount} câu không hợp lệ được bỏ qua.`
-            );
+            .setSyncStatus(remainingAfterFlush === 0 ? "synced" : "syncing");
+          if (options?.manual && !options?.silent) {
+            onRefreshOverview?.();
+            toast.success("Đồng bộ đáp án lên máy chủ thành công!");
           }
+        } catch (error) {
+          handleTerminalOrRetryableError(
+            error,
+            allSnapshots.map((i) => i.payload.questionId)
+          );
         }
+      })();
 
-        useExamRoomStore.getState().setSyncStatus("synced");
-        if (options?.manual) {
-          onRefreshOverview?.();
-          toast.success("Đồng bộ đáp án lên máy chủ thành công!");
-        }
-      } catch (error) {
-        handleTerminalOrRetryableError(
-          error,
-          allItems.map((i) => i.questionId)
-        );
+      activeFlushPromiseRef.current = flushTask;
+      try {
+        await flushTask;
       } finally {
-        isFlushingRef.current = false;
+        if (activeFlushPromiseRef.current === flushTask) {
+          activeFlushPromiseRef.current = null;
+        }
       }
     },
-    [attemptId, isLocked, onRefreshOverview, handleTerminalOrRetryableError]
+    [
+      attemptId,
+      isLocked,
+      clearAllDebounceTimers,
+      onRefreshOverview,
+      handleTerminalOrRetryableError,
+    ]
+  );
+
+  // Serialize single-question saves so an older in-flight PUT never drops or overwrites a newer selection
+  const runSingleSave = useCallback(
+    (questionId: string) => {
+      if (
+        inFlightQuestionSavesRef.current.has(questionId) ||
+        activeFlushPromiseRef.current !== null
+      ) {
+        return;
+      }
+
+      const initialSnapshot = useExamRoomStore
+        .getState()
+        .getPendingItemSnapshot(attemptId, questionId);
+      if (!initialSnapshot) return;
+
+      const savePromise = (async () => {
+        try {
+          while (activeFlushPromiseRef.current === null) {
+            const currentStore = useExamRoomStore.getState();
+            const snapshot = currentStore.getPendingItemSnapshot(
+              attemptId,
+              questionId
+            );
+            if (!snapshot) break;
+
+            if (typeof navigator !== "undefined" && !navigator.onLine) {
+              currentStore.setSyncStatus("offline");
+              break;
+            }
+
+            currentStore.setSyncStatus("syncing");
+            const res = await examAttemptsService.saveAnswer(
+              attemptId,
+              snapshot.payload
+            );
+            useExamRoomStore.getState().markBatchSynced(
+              attemptId,
+              [questionId],
+              res.savedAt,
+              {
+                [questionId]: {
+                  mutationSeq: snapshot.mutationSeq,
+                  syncedTimeSpentSeconds:
+                    snapshot.payload.timeSpentSeconds ?? 0,
+                },
+              }
+            );
+            const remaining = useExamRoomStore
+              .getState()
+              .getPendingCount(attemptId);
+            useExamRoomStore
+              .getState()
+              .setSyncStatus(remaining === 0 ? "synced" : "syncing");
+
+            // If another debounce timer is pending for this question, let it coalesce further rapid clicks
+            if (debounceTimersRef.current.has(questionId)) {
+              break;
+            }
+          }
+        } catch (error) {
+          handleTerminalOrRetryableError(error, [questionId]);
+        } finally {
+          inFlightQuestionSavesRef.current.delete(questionId);
+        }
+      })();
+
+      inFlightQuestionSavesRef.current.set(questionId, savePromise);
+    },
+    [attemptId, handleTerminalOrRetryableError]
   );
 
   // PMR 025 #2: Write-through coalescing into pendingSyncQueue BEFORE 400ms debounce
@@ -230,43 +356,14 @@ export function useExamAutosave({
         clearTimeout(existingTimer);
       }
 
-      const timer = setTimeout(async () => {
+      const timer = setTimeout(() => {
         debounceTimersRef.current.delete(questionId);
-        const store = useExamRoomStore.getState();
-        const coalescedPayload = store.getPendingItemPayload(
-          attemptId,
-          questionId
-        );
-        if (!coalescedPayload) return;
-
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          store.setSyncStatus("offline");
-          return;
-        }
-
-        store.setSyncStatus("syncing");
-        try {
-          const res = await examAttemptsService.saveAnswer(
-            attemptId,
-            coalescedPayload
-          );
-          useExamRoomStore
-            .getState()
-            .markBatchSynced(attemptId, [questionId], res.savedAt);
-          const remaining = useExamRoomStore
-            .getState()
-            .getPendingCount(attemptId);
-          useExamRoomStore
-            .getState()
-            .setSyncStatus(remaining === 0 ? "synced" : "syncing");
-        } catch (error) {
-          handleTerminalOrRetryableError(error, [questionId]);
-        }
+        runSingleSave(questionId);
       }, DEBOUNCE_MS);
 
       debounceTimersRef.current.set(questionId, timer);
     },
-    [attemptId, handleTerminalOrRetryableError]
+    [runSingleSave]
   );
 
   const handleSelectOption = useCallback(
@@ -353,6 +450,43 @@ export function useExamAutosave({
     await flushPendingBatch({ allowWhenLocked: true });
   }, [clearAllDebounceTimers, flushPendingBatch]);
 
+  // Drain all debounce timers, in-flight requests, and queued answers before calling POST /submit
+  const flushBeforeSubmit = useCallback(async () => {
+    for (let pass = 0; pass < 3; pass++) {
+      clearAllDebounceTimers();
+
+      if (inFlightQuestionSavesRef.current.size > 0) {
+        await Promise.allSettled(
+          Array.from(inFlightQuestionSavesRef.current.values())
+        );
+      }
+
+      if (activeFlushPromiseRef.current) {
+        await activeFlushPromiseRef.current;
+      }
+
+      const pendingBefore = useExamRoomStore
+        .getState()
+        .getPendingCount(attemptId);
+      if (pendingBefore === 0) {
+        break;
+      }
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        break;
+      }
+
+      await flushPendingBatch({ allowWhenLocked: true, silent: true });
+
+      const pendingAfter = useExamRoomStore
+        .getState()
+        .getPendingCount(attemptId);
+      if (pendingAfter >= pendingBefore) {
+        break;
+      }
+    }
+  }, [attemptId, clearAllDebounceTimers, flushPendingBatch]);
+
   // PMR 025 #1: Auto-flush any un-synced offline queue on mount & on window "online" event
   useEffect(() => {
     if (
@@ -400,6 +534,7 @@ export function useExamAutosave({
     handleToggleReview,
     flushPendingBatch,
     flushOnExpire,
+    flushBeforeSubmit,
     syncStatus: syncStatus as ExamSyncStatus,
     pendingCount,
   };

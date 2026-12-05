@@ -47,8 +47,11 @@ export interface ExamQuestionItem {
   examId: string;
   examSectionId: string;
   questionId: string;
+  questionCode?: string;
   orderIndex: number;
   questionGroupId: string | null;
+  groupCode?: string | null;
+  groupTitle?: string | null;
   groupOrder: number | null;
   partNumber?: number;
   difficulty?: string;
