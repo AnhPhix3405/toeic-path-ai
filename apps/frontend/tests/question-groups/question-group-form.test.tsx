@@ -46,6 +46,11 @@ describe("QuestionGroupForm Component", () => {
     expect(screen.getByPlaceholderText(/Dán nội dung bài đọc/i)).toBeDefined();
     expect(screen.getByText("Xem trước bài đọc")).toBeDefined();
     expect(screen.getByText("Tạo nhóm câu hỏi")).toBeDefined();
+    const mdLink = screen.getByRole("link", {
+      name: /https:\/\/markdownviewer\.pages\.dev/i,
+    });
+    expect(mdLink).toHaveAttribute("href", "https://markdownviewer.pages.dev");
+    expect(mdLink).toHaveAttribute("target", "_blank");
   });
 
   it("validates context minimum length on empty submit", async () => {

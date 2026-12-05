@@ -5,10 +5,16 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { QuestionTable } from "@/features/questions/components/question-table";
 import * as questionHooks from "@/hooks/use-questions";
+import { questionsService } from "@/services/questions.service";
 import { useQuestionFilterStore } from "@/stores/question-filter.store";
 import { Question } from "@/types/question";
 
 vi.mock("@/hooks/use-questions");
+vi.mock("@/services/questions.service", () => ({
+  questionsService: {
+    deleteQuestion: vi.fn(),
+  },
+}));
 
 const mockQuestions: Question[] = [
   {
@@ -87,6 +93,47 @@ describe("QuestionTable Component", () => {
     expect(screen.getByText("Bản nháp")).toBeDefined();
     expect(screen.getByText("Đã xuất bản")).toBeDefined();
     expect(screen.getByText("2 lựa chọn")).toBeDefined();
+    // Correct answer column renders label A & preview for q-1, and "Chưa đặt" for q-2
+    expect(screen.getByText("Đáp án đúng")).toBeDefined();
+    expect(screen.getByText("Room A")).toBeDefined();
+    expect(screen.getByText("Chưa đặt")).toBeDefined();
+  });
+
+  it("allows selecting unpublished questions and bulk deleting them after confirmation", async () => {
+    vi.mocked(questionHooks.useQuestions).mockReturnValue({
+      data: {
+        data: mockQuestions,
+        total: 2,
+        page: 1,
+        limit: 20,
+        totalPages: 1,
+      },
+      isLoading: false,
+    } as unknown as ReturnType<typeof questionHooks.useQuestions>);
+    vi.mocked(questionsService.deleteQuestion).mockResolvedValueOnce(undefined);
+
+    renderWithQuery(<QuestionTable />);
+
+    // Select all unpublished (only q-1 is draft; q-2 is published and disabled)
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /Chọn tất cả câu hỏi hợp lệ trên trang/i,
+      })
+    );
+
+    const bulkDeleteBtn = screen.getByRole("button", {
+      name: /Xóa đã chọn \(1\)/i,
+    });
+    fireEvent.click(bulkDeleteBtn);
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Xác nhận xóa \(1\)/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(questionsService.deleteQuestion).toHaveBeenCalledWith("q-1");
+    });
   });
 
   it("renders empty state when no questions found", () => {

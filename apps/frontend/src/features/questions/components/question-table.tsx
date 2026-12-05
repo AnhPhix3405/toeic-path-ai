@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Edit2,
@@ -15,6 +18,14 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -38,9 +49,12 @@ import { EmptyQuestionState } from "./empty-question-state";
 import { CodeBadge } from "@/components/common/code-badge";
 import { useDeleteQuestion, useQuestions } from "@/hooks/use-questions";
 import { useSubmitQuestionsForReview } from "@/hooks/use-questions-import";
+import { questionsService } from "@/services/questions.service";
 import { useQuestionFilterStore } from "@/stores/question-filter.store";
 import { Question } from "@/types/question";
 import { SkippedReviewItem } from "@/types/question-import";
+
+const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
 
 function isQuestionSelectableForReview(question: Question): boolean {
   return (
@@ -48,8 +62,33 @@ function isQuestionSelectableForReview(question: Question): boolean {
   );
 }
 
+function isQuestionUnpublished(question: Question): boolean {
+  return question.status !== "published";
+}
+
+function getCorrectOptionSummary(question: Question): {
+  label: string;
+  content: string | null;
+} | null {
+  const opts = question.options || [];
+  if (opts.length === 0) return null;
+  const sorted = [...opts].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const idx = sorted.findIndex((o) => o.isCorrect);
+  if (idx < 0) return null;
+  const correct = sorted[idx];
+  const label =
+    correct.label?.trim() ||
+    OPTION_LABELS[idx] ||
+    String.fromCharCode(65 + idx);
+  return {
+    label,
+    content: correct.content?.trim() || null,
+  };
+}
+
 export function QuestionTable() {
   const store = useQuestionFilterStore();
+  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuestions({
     search: store.search || undefined,
@@ -66,6 +105,8 @@ export function QuestionTable() {
   const [questionToDelete, setQuestionToDelete] = useState<Question | null>(
     null
   );
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [rawSelectedIds, setSelectedIds] = useState<string[]>([]);
   const [skippedItems, setSkippedItems] = useState<SkippedReviewItem[]>([]);
 
@@ -101,16 +142,23 @@ export function QuestionTable() {
   const eligibleQuestionIds = useMemo(
     () =>
       questions
-        .filter((q) => isQuestionSelectableForReview(q))
+        .filter((q) => isQuestionUnpublished(q))
         .map((q) => q.id),
     [questions]
   );
 
-  // PMR 004 #5: Automatically scope selectedIds to eligible questions on current page/filter
+  // Automatically scope selectedIds to unpublished questions on current page/filter
   const selectedIds = useMemo(
     () => rawSelectedIds.filter((id) => eligibleQuestionIds.includes(id)),
     [rawSelectedIds, eligibleQuestionIds]
   );
+
+  const selectedReviewIds = useMemo(() => {
+    const selectedSet = new Set(selectedIds);
+    return questions
+      .filter((q) => selectedSet.has(q.id) && isQuestionSelectableForReview(q))
+      .map((q) => q.id);
+  }, [questions, selectedIds]);
 
   const allEligibleSelected =
     eligibleQuestionIds.length > 0 &&
@@ -126,7 +174,7 @@ export function QuestionTable() {
   };
 
   const handleToggleRow = (question: Question) => {
-    if (!isQuestionSelectableForReview(question)) return;
+    if (!isQuestionUnpublished(question)) return;
     setSelectedIds((prev) =>
       prev.includes(question.id)
         ? prev.filter((id) => id !== question.id)
@@ -135,14 +183,50 @@ export function QuestionTable() {
   };
 
   const handleBulkSubmitForReview = async () => {
-    if (selectedIds.length === 0) return;
+    if (selectedReviewIds.length === 0) return;
     setSkippedItems([]);
     const res = await submitReviewMutation.mutateAsync({
-      questionIds: selectedIds,
+      questionIds: selectedReviewIds,
     });
     setSelectedIds([]);
     if (res?.skipped && res.skipped.length > 0) {
       setSkippedItems(res.skipped);
+    }
+  };
+
+  const handleBulkDeleteConfirm = async () => {
+    if (selectedIds.length === 0 || isBulkDeleting) return;
+    setIsBulkDeleting(true);
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    try {
+      for (const id of selectedIds) {
+        try {
+          await questionsService.deleteQuestion(id);
+          deletedCount++;
+        } catch {
+          failedCount++;
+        }
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["questions"] });
+      setSelectedIds([]);
+      setIsBulkDeleteOpen(false);
+
+      if (deletedCount > 0 && failedCount === 0) {
+        toast.success(`Đã xóa thành công ${deletedCount} câu hỏi chưa xuất bản.`);
+      } else if (deletedCount > 0 && failedCount > 0) {
+        toast.warning(
+          `Đã xóa ${deletedCount} câu hỏi; có ${failedCount} câu không thể xóa (không đủ quyền hoặc đang được sử dụng).`
+        );
+      } else {
+        toast.error(
+          "Không thể xóa các câu hỏi đã chọn. Vui lòng kiểm tra quyền sở hữu hoặc trạng thái câu hỏi."
+        );
+      }
+    } finally {
+      setIsBulkDeleting(false);
     }
   };
 
@@ -220,38 +304,52 @@ export function QuestionTable() {
         </div>
       )}
 
-      {/* Bulk Submit for Review Action Bar (UC14-A5) */}
+      {/* Bulk Actions Bar: Submit for Review & Bulk Delete Unpublished */}
       {selectedIds.length > 0 && (
         <div className="px-5 py-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-medium text-indigo-900 dark:text-indigo-200">
             Đã chọn{" "}
             <strong className="font-bold">{selectedIds.length}</strong> câu hỏi
-            (Hệ thống sẽ tự động gom trọn bộ nhóm câu hỏi nếu thuộc
+            chưa xuất bản (khi gửi duyệt sẽ tự động gom trọn bộ nhóm nếu thuộc
             QuestionGroup).
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="ghost"
               size="sm"
+              disabled={isBulkDeleting || submitReviewMutation.isPending}
               onClick={() => setSelectedIds([])}
-              className="h-8 text-xs text-slate-600 dark:text-slate-300 rounded-xl cursor-pointer"
+              className="h-8 text-xs text-slate-700 dark:text-slate-300 rounded-xl cursor-pointer"
             >
               Bỏ chọn
             </Button>
+            {selectedReviewIds.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={submitReviewMutation.isPending || isBulkDeleting}
+                onClick={handleBulkSubmitForReview}
+                className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded-xl cursor-pointer"
+              >
+                {submitReviewMutation.isPending ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                Gửi duyệt ({selectedReviewIds.length})
+              </Button>
+            )}
             <Button
               type="button"
+              variant="destructive"
               size="sm"
-              disabled={submitReviewMutation.isPending}
-              onClick={handleBulkSubmitForReview}
-              className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded-xl cursor-pointer"
+              disabled={isBulkDeleting || submitReviewMutation.isPending}
+              onClick={() => setIsBulkDeleteOpen(true)}
+              className="h-8 text-xs rounded-xl cursor-pointer"
             >
-              {submitReviewMutation.isPending ? (
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5 mr-1.5" />
-              )}
-              Gửi duyệt ({selectedIds.length})
+              <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+              Xóa đã chọn ({selectedIds.length})
             </Button>
           </div>
         </div>
@@ -284,8 +382,11 @@ export function QuestionTable() {
                 <TableHead className="w-[140px] font-semibold text-slate-700 dark:text-slate-300">
                   Trạng thái
                 </TableHead>
+                <TableHead className="w-[150px] font-semibold text-slate-700 dark:text-slate-300">
+                  Đáp án đúng
+                </TableHead>
                 <TableHead className="w-[110px] font-semibold text-slate-700 dark:text-slate-300">
-                  Đáp án
+                  Lựa chọn
                 </TableHead>
                 <TableHead className="w-[120px] font-semibold text-slate-700 dark:text-slate-300">
                   Ngày tạo
@@ -300,8 +401,9 @@ export function QuestionTable() {
                 const isLockedFromDelete =
                   question.status === "published" ||
                   question.status === "pending_review";
-                const isSelectable = isQuestionSelectableForReview(question);
+                const isSelectable = isQuestionUnpublished(question);
                 const isSelected = selectedIds.includes(question.id);
+                const correctAnswer = getCorrectOptionSummary(question);
 
                 return (
                   <TableRow
@@ -319,8 +421,8 @@ export function QuestionTable() {
                         onChange={() => handleToggleRow(question)}
                         title={
                           isSelectable
-                            ? "Chọn để gửi duyệt"
-                            : "Chỉ có thể gửi duyệt câu hỏi ở trạng thái Bản nháp hoặc Yêu cầu sửa"
+                            ? "Chọn để gửi duyệt hoặc xóa hàng loạt"
+                            : "Không thể chọn câu hỏi đã xuất bản (Published)"
                         }
                         className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       />
@@ -372,6 +474,30 @@ export function QuestionTable() {
                     {/* Status */}
                     <TableCell>
                       <QuestionStatusBadge status={question.status} />
+                    </TableCell>
+
+                    {/* Correct Answer Column */}
+                    <TableCell>
+                      {correctAnswer ? (
+                        <div className="flex items-center gap-1.5 max-w-[160px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 shrink-0">
+                            <CheckCircle2 className="w-3 h-3" />
+                            {correctAnswer.label}
+                          </span>
+                          {correctAnswer.content && (
+                            <span
+                              title={correctAnswer.content}
+                              className="text-xs text-slate-700 dark:text-slate-300 truncate"
+                            >
+                              {correctAnswer.content}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs italic text-amber-700 dark:text-amber-400">
+                          Chưa đặt
+                        </span>
+                      )}
                     </TableCell>
 
                     {/* Options Count */}
@@ -567,6 +693,62 @@ export function QuestionTable() {
           onClose={() => setQuestionToDelete(null)}
           onConfirm={handleDeleteConfirm}
         />
+
+        {/* Bulk Delete Unpublished Confirmation Dialog */}
+        <Dialog
+          open={isBulkDeleteOpen}
+          onOpenChange={(open) => {
+            if (!open && !isBulkDeleting) {
+              setIsBulkDeleteOpen(false);
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="w-5 h-5" />
+                Xác nhận xóa hàng loạt câu hỏi
+              </DialogTitle>
+              <DialogDescription className="text-sm text-slate-700 dark:text-slate-300 pt-1">
+                Bạn sắp xóa vĩnh viễn{" "}
+                <strong className="font-bold text-slate-900 dark:text-slate-100">
+                  {selectedIds.length} câu hỏi chưa xuất bản
+                </strong>{" "}
+                đang được chọn. Hành động này không thể hoàn tác.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isBulkDeleting}
+                onClick={() => setIsBulkDeleteOpen(false)}
+                className="rounded-xl cursor-pointer"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isBulkDeleting}
+                onClick={handleBulkDeleteConfirm}
+                className="rounded-xl cursor-pointer"
+              >
+                {isBulkDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                    Đang xóa...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-1.5" />
+                    Xác nhận xóa ({selectedIds.length})
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

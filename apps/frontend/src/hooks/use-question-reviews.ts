@@ -16,10 +16,14 @@ import {
 } from "@/types/question-review";
 import { isApiError } from "@/services/api-client";
 
-export function useReviewQueue(params?: QueryReviewQueueParams) {
+export function useReviewQueue(
+  params?: QueryReviewQueueParams,
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: ["question-review-queue", params],
     queryFn: () => questionReviewsService.getReviewQueue(params),
+    enabled: options?.enabled ?? true,
   });
 }
 

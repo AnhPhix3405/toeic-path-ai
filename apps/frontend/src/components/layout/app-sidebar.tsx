@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sparkles, LucideIcon } from "lucide-react";
 import { getNavSectionsForRole } from "@/config/navigation";
+import { useReviewQueue } from "@/hooks/use-question-reviews";
+import { useAuthStore } from "@/stores/auth.store";
 import { UserRole } from "@/types/navigation";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +19,15 @@ interface AppSidebarProps {
 export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
   const sections = getNavSectionsForRole(role);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const shouldFetchReviewCount =
+    isAuthenticated && (role === "teacher" || role === "admin");
+
+  const { data: reviewQueueSummary } = useReviewQueue(
+    { page: 1, limit: 1 },
+    { enabled: shouldFetchReviewCount }
+  );
+  const pendingReviewCount = reviewQueueSummary?.total ?? 0;
 
   const roleTitle = {
     student: "Học viên",
@@ -57,7 +68,7 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
         {sections.map((section, sIdx) => (
           <div key={section.title || sIdx} className="space-y-1">
             {section.title && (
-              <h3 className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+              <h3 className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {section.title}
               </h3>
             )}
@@ -67,6 +78,14 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                   pathname === item.href ||
                   (item.href !== "/" && pathname.startsWith(item.href));
                 const Icon: LucideIcon = item.icon;
+                const resolvedBadge =
+                  item.href === "/content-reviews"
+                    ? pendingReviewCount > 0
+                      ? pendingReviewCount > 99
+                        ? "99+"
+                        : String(pendingReviewCount)
+                      : undefined
+                    : item.badge;
 
                 return (
                   <Link
@@ -78,7 +97,7 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                       "group flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors",
                       isActive
                         ? "bg-primary/10 text-primary font-semibold"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        : "text-foreground/85 hover:bg-accent hover:text-foreground"
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -91,7 +110,7 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                       <span>{item.title}</span>
                     </div>
 
-                    {item.badge && (
+                    {resolvedBadge && (
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
@@ -101,7 +120,7 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                             "bg-muted text-muted-foreground"
                         )}
                       >
-                        {item.badge}
+                        {resolvedBadge}
                       </span>
                     )}
                   </Link>

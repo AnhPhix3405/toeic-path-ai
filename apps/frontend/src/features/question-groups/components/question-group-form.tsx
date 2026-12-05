@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Film, Loader2, Plus, Save } from "lucide-react";
+import { ArrowLeft, ExternalLink, Film, Info, Loader2, Plus, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -125,14 +125,29 @@ export function QuestionGroupForm({
             </div>
 
             {/* Context Textarea */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Đoạn văn / Ngữ cảnh bài đọc (Passage) <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                   {currentValues.context?.length || 0} ký tự
                 </span>
+              </div>
+              <div className="flex items-start gap-2 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 px-3 py-2 text-xs text-indigo-900 dark:text-indigo-200">
+                <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  <strong>Ghi chú (Part 6, 7):</strong> Nếu muốn soạn thảo hoặc chỉnh sửa nội dung Markdown trước khi dán vào đây, hãy mở công cụ tại{" "}
+                  <a
+                    href="https://markdownviewer.pages.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 underline underline-offset-2 hover:text-indigo-900 dark:hover:text-indigo-100"
+                  >
+                    https://markdownviewer.pages.dev
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                </p>
               </div>
               <Textarea
                 {...register("context")}

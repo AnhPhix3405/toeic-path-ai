@@ -54,6 +54,12 @@ export function createSingleQuestionSchema(partNumber?: number | null) {
         .array(optionSchema)
         .min(2, "Cần ít nhất 2 phương án đáp án")
         .refine(
+          (options) => partNumber !== 2 || options.length <= 3,
+          {
+            message: "Part 2 chỉ có tối đa 3 phương án (A, B, C)",
+          }
+        )
+        .refine(
           (options) => options.filter((opt) => opt.isCorrect).length === 1,
           {
             message: "Phải chọn đúng 1 đáp án làm đáp án chính xác",

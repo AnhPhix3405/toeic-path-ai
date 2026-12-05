@@ -328,7 +328,9 @@ export function SingleQuestionForm({
           <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
             {areOptionContentsOptional && (
               <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 px-3 py-2 rounded-xl border border-indigo-100 dark:border-indigo-900/60">
-                Part {selectedPartNumber}: Nội dung các phương án A/B/C/D nằm trong tệp Audio — bạn có thể để trống văn bản và chỉ cần chọn đáp án đúng.
+                {selectedPartNumber === 2
+                  ? "Part 2: Chỉ gồm 3 phương án A/B/C và nội dung nằm trong tệp Audio — bạn có thể để trống văn bản và chỉ cần chọn đáp án đúng."
+                  : `Part ${selectedPartNumber}: Nội dung các phương án A/B/C/D nằm trong tệp Audio — bạn có thể để trống văn bản và chỉ cần chọn đáp án đúng.`}
               </p>
             )}
             <QuestionOptionsEditor
@@ -394,6 +396,30 @@ export function SingleQuestionForm({
             partId={currentValues.partId}
             onPartIdChange={(partId) => {
               setValue("partId", partId, { shouldValidate: true });
+              if (mode === "create") {
+                const nextPartNumber = partNumberById.get(partId) ?? null;
+                const currentOpts = form.getValues("options") || [];
+                if (nextPartNumber === 2 && currentOpts.length > 3) {
+                  const trimmed = currentOpts.slice(0, 3).map((opt, idx) => ({
+                    ...opt,
+                    position: idx + 1,
+                  }));
+                  if (!trimmed.some((opt) => opt.isCorrect) && trimmed.length > 0) {
+                    trimmed[0] = { ...trimmed[0], isCorrect: true };
+                  }
+                  setValue("options", trimmed, { shouldValidate: true });
+                } else if (nextPartNumber !== 2 && currentOpts.length < 4) {
+                  const padded = [...currentOpts];
+                  while (padded.length < 4) {
+                    padded.push({
+                      content: "",
+                      position: padded.length + 1,
+                      isCorrect: false,
+                    });
+                  }
+                  setValue("options", padded, { shouldValidate: true });
+                }
+              }
               clearErrors(["content", "options"]);
             }}
             difficulty={currentValues.difficulty}

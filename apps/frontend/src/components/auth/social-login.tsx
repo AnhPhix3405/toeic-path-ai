@@ -60,17 +60,41 @@ export function SocialLogin({
       setIsGoogleLoading(true);
       try {
         const user = await loginWithGoogle(response.credential);
-        switch (user?.role) {
-          case "admin":
-            router.push("/admin-dashboard");
-            break;
-          case "teacher":
-            router.push("/teacher-dashboard");
-            break;
-          case "student":
-          default:
-            router.push("/dashboard");
-            break;
+
+        const searchParams =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search)
+            : null;
+        const redirectParam = searchParams?.get("redirect");
+        let targetPath: string;
+
+        if (
+          redirectParam &&
+          redirectParam.startsWith("/") &&
+          !redirectParam.startsWith("//")
+        ) {
+          targetPath = redirectParam;
+        } else {
+          switch (user?.role) {
+            case "admin":
+              targetPath = "/admin-dashboard";
+              break;
+            case "teacher":
+              targetPath = "/teacher-dashboard";
+              break;
+            case "student":
+            default:
+              targetPath = "/dashboard";
+              break;
+          }
+        }
+
+        // Use full navigation so Next.js proxy.ts reads the freshly set auth_token/user_role cookies without stale router cache
+        if (typeof window !== "undefined") {
+          window.location.assign(targetPath);
+        } else {
+          router.replace(targetPath);
+          router.refresh();
         }
       } catch (err) {
         const parsed = parseApiError(err);

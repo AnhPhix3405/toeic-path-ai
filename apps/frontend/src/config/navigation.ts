@@ -156,7 +156,6 @@ export const teacherNavSections: NavSection[] = [
         title: "Kiểm duyệt nội dung",
         href: "/content-reviews",
         icon: CheckSquare,
-        badge: "3",
         badgeVariant: "warning",
       },
       {

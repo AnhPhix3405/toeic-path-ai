@@ -25,11 +25,14 @@ describe("Navigation Configuration", () => {
     expect(studentHrefs).toContain("/ai-tutor");
   });
 
-  it("provides teacher navigation sections with questions and exams", () => {
-    const teacherHrefs = teacherNavSections.flatMap((sec) => sec.items.map((i) => i.href));
+  it("provides teacher navigation sections with questions and exams and no hardcoded review badge", () => {
+    const teacherItems = teacherNavSections.flatMap((sec) => sec.items);
+    const teacherHrefs = teacherItems.map((i) => i.href);
     expect(teacherHrefs).toContain("/teacher-dashboard");
     expect(teacherHrefs).toContain("/questions");
     expect(teacherHrefs).toContain("/exams");
+    const reviewItem = teacherItems.find((i) => i.href === "/content-reviews");
+    expect(reviewItem?.badge).toBeUndefined();
   });
 
   it("provides admin navigation sections with users, audit-logs and roles", () => {

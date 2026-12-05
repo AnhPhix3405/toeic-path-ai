@@ -118,13 +118,9 @@ export function useConfigureExamSections() {
       id: string;
       dto: ConfigureExamSectionsDto;
     }) => examsService.configureSections(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["exam-manage-detail", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
       toast.success("Đã lưu cấu hình các phần thi (Sections)");
     },
     onError: (err: unknown) => {
@@ -143,10 +139,9 @@ export function useAddExamQuestions() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: AddExamQuestionsDto }) =>
       examsService.addQuestions(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       toast.success("Đã thêm câu hỏi vào đề thi");
     },
@@ -166,10 +161,8 @@ export function useReorderExamQuestions() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ReorderExamQuestionsDto }) =>
       examsService.reorderQuestions(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
       toast.success("Đã cập nhật thứ tự câu hỏi");
     },
     onError: (err: unknown) => {
@@ -195,10 +188,10 @@ export function useRemoveExamQuestion() {
       questionId: string;
       version: number;
     }) => examsService.removeQuestion(id, questionId, version),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       toast.success("Đã gỡ câu hỏi khỏi đề thi");
     },
     onError: (err: unknown) => {
@@ -217,10 +210,9 @@ export function useAutoGenerateExam() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: AutoGenerateExamDto }) =>
       examsService.autoGenerate(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       toast.success("Đã sinh đề thi tự động thành công");
     },
@@ -233,13 +225,10 @@ export function usePublishExam() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ChangeExamStatusDto }) =>
       examsService.publishExam(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["exam-manage-detail", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-overview"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       queryClient.invalidateQueries({ queryKey: ["public-exams"] });
       toast.success("Xuất bản đề thi thành công");
@@ -253,13 +242,10 @@ export function useUnpublishExam() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ChangeExamStatusDto }) =>
       examsService.unpublishExam(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["exam-manage-detail", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-overview"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       queryClient.invalidateQueries({ queryKey: ["public-exams"] });
       toast.success("Đã rút đề thi về trạng thái Bản nháp (Draft)");
@@ -280,13 +266,10 @@ export function useCloseExam() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ChangeExamStatusDto }) =>
       examsService.closeExam(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["exam-manage-detail", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-overview"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       queryClient.invalidateQueries({ queryKey: ["public-exams"] });
       toast.success("Đã đóng đề thi");
@@ -307,13 +290,10 @@ export function useArchiveExam() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ChangeExamStatusDto }) =>
       examsService.archiveExam(id, dto),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["exam-structure", variables.id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["exam-manage-detail", variables.id],
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-overview"] });
       queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
       queryClient.invalidateQueries({ queryKey: ["public-exams"] });
       toast.success("Đã chuyển đề thi sang Lưu trữ (Archived)");

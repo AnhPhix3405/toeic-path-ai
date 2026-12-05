@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Menu, Search, Bell } from "lucide-react";
 import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { UserNav } from "@/components/navigation/user-nav";
@@ -15,16 +16,18 @@ interface AppHeaderProps {
 
 export function AppHeader({ role, onOpenMobileNav }: AppHeaderProps) {
   const authUser = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  const fallbackName =
-    role === "student" ? "Học viên" : role === "teacher" ? "Giảng viên" : "Quản trị viên";
+  const isLoggedIn = Boolean(isAuthenticated && authUser);
 
-  const userData = {
-    name: authUser?.fullName || fallbackName,
-    email: authUser?.email || `${role}@toeicpath.ai`,
-    role: (authUser?.role || role) as UserRole,
-    avatarUrl: authUser?.avatarUrl,
-  };
+  const userData = isLoggedIn && authUser
+    ? {
+        name: authUser.fullName || authUser.email,
+        email: authUser.email,
+        role: (authUser.role || role) as UserRole,
+        avatarUrl: authUser.avatarUrl,
+      }
+    : null;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-background/95 px-4 sm:px-6 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
@@ -57,21 +60,40 @@ export function AppHeader({ role, onOpenMobileNav }: AppHeaderProps) {
           </kbd>
         </button>
 
-        {/* Notifications Icon Placeholder */}
-        <button
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground relative"
-          aria-label="Thông báo"
-          type="button"
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
-        </button>
+        {/* Notifications Icon (only for authenticated users) */}
+        {isLoggedIn && (
+          <button
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground relative"
+            aria-label="Thông báo"
+            type="button"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
+          </button>
+        )}
 
         {/* Theme Toggle */}
         <ThemeToggle />
 
-        {/* User Navigation Dropdown */}
-        <UserNav user={userData} />
+        {/* Authenticated User Dropdown vs Guest Auth Actions */}
+        {userData ? (
+          <UserNav user={userData} />
+        ) : (
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              Đăng nhập
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-md bg-primary px-3 py-1.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+            >
+              Đăng ký
+            </Link>
+          </div>
+        )}
       </div>
     </header>
   );
