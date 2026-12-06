@@ -14,6 +14,7 @@ import type { PaginatedQuestionsResponseDto } from './dto/response/paginated-que
 import type { QuestionResponseDto } from './dto/response/question-response.dto';
 import type { UpdateQuestionDto } from './dto/request/update-question.dto';
 import { Question } from './entities/question.entity';
+import { QuestionStatus } from './enums/question-status.enum';
 import { QuestionGroupsService } from '../question-groups/question-groups.service';
 import type { CreateQuestionOptionDto } from './dto/request/create-question-option.dto';
 import type { QuestionOptionResponseDto } from './dto/response/question-option-response.dto';
@@ -86,6 +87,7 @@ export class QuestionsService {
   async update(id: string, dto: UpdateQuestionDto, actorId: string): Promise<QuestionResponseDto> {
     const question = await this.findRequired(id);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'chỉnh sửa');
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException('At least one question field is required');
     }
@@ -98,6 +100,7 @@ export class QuestionsService {
   async remove(id: string, actorId: string): Promise<void> {
     const question = await this.findRequired(id);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'xóa');
     await this.questionsRepository.remove(question);
   }
 
@@ -113,6 +116,7 @@ export class QuestionsService {
       });
       if (!question) throw new NotFoundException('Question not found');
       this.assertOwner(question, actorId);
+      this.assertQuestionEditable(question, 'cập nhật phân loại');
 
       const part = await manager.findOneBy(ToeicPart, { id: dto.partId });
       const topics = await manager.findBy(Topic, { id: In(dto.topicIds) });
@@ -143,7 +147,8 @@ export class QuestionsService {
   ): Promise<QuestionResponseDto> {
     const question = await this.findRequired(id);
     this.assertOwner(question, actorId);
-    await this.questionGroupsService.ensureExists(dto.questionGroupId);
+    this.assertQuestionEditable(question, 'gắn nhóm cho');
+    await this.questionGroupsService.ensureEditable(dto.questionGroupId, 'gắn câu hỏi vào');
 
     const conflictingQuestion = await this.questionsRepository.findOneBy({
       questionGroupId: dto.questionGroupId,
@@ -172,6 +177,10 @@ export class QuestionsService {
   async detachGroup(id: string, actorId: string): Promise<QuestionResponseDto> {
     const question = await this.findRequired(id);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'gỡ nhóm khỏi');
+    if (question.questionGroupId) {
+      await this.questionGroupsService.ensureEditable(question.questionGroupId, 'gỡ câu hỏi khỏi');
+    }
     const updated = await this.questionsRepository.save(
       this.questionsRepository.merge(question, { questionGroupId: null, groupOrder: null }),
     );
@@ -185,6 +194,7 @@ export class QuestionsService {
   ): Promise<QuestionOptionResponseDto> {
     const question = await this.findRequired(questionId);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'thêm đáp án cho');
     try {
       return await this.dataSource.transaction(async (manager) => {
         if (dto.isCorrect) {
@@ -214,6 +224,7 @@ export class QuestionsService {
   ): Promise<QuestionOptionResponseDto> {
     const question = await this.findRequired(questionId);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'cập nhật đáp án cho');
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException('At least one option field is required');
     }
@@ -241,6 +252,7 @@ export class QuestionsService {
   async removeOption(questionId: string, optionId: string, actorId: string): Promise<void> {
     const question = await this.findRequired(questionId);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'xóa đáp án của');
     const option = await this.findOptionRequired(questionId, optionId);
     await this.questionOptionsRepository.remove(option);
   }
@@ -252,6 +264,7 @@ export class QuestionsService {
   ): Promise<QuestionOptionResponseDto> {
     const question = await this.findRequired(questionId);
     this.assertOwner(question, actorId);
+    this.assertQuestionEditable(question, 'đổi đáp án đúng cho');
     const option = await this.findOptionRequired(questionId, dto.optionId);
     const updated = await this.dataSource.transaction(async (manager) => {
       await manager.update(QuestionOption, { questionId }, { isCorrect: false });
@@ -273,6 +286,17 @@ export class QuestionsService {
   private assertOwner(question: Question, actorId: string): void {
     if (question.createdBy !== actorId) {
       throw new ForbiddenException('You can only modify questions created by yourself');
+    }
+  }
+
+  private assertQuestionEditable(question: Question, actionLabel: string): void {
+    if (question.status === QuestionStatus.PUBLISHED) {
+      throw new BadRequestException(`Không thể ${actionLabel} câu hỏi đã xuất bản (published).`);
+    }
+    if (question.status === QuestionStatus.PENDING_REVIEW) {
+      throw new BadRequestException(
+        `Không thể ${actionLabel} câu hỏi đang chờ kiểm duyệt (pending_review).`,
+      );
     }
   }
 

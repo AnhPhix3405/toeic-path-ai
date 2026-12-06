@@ -8,6 +8,8 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import type { QuestionResponseDto } from '../questions/dto/response/question-response.dto';
 import { Question } from '../questions/entities/question.entity';
+import { QuestionStatus } from '../questions/enums/question-status.enum';
+import { ExamQuestion } from '../exams/entities/exam-question.entity';
 import type { CreateQuestionGroupDto } from './dto/request/create-question-group.dto';
 import type { QueryQuestionGroupsDto } from './dto/request/query-question-groups.dto';
 import type { QuestionGroupResponseDto } from './dto/response/question-group-response.dto';
@@ -111,20 +113,22 @@ export class QuestionGroupsService {
     dto: UpdateQuestionGroupDto,
     actorId: string,
   ): Promise<QuestionGroupResponseDto> {
-    const questionGroup = await this.findRequired(id);
+    const questionGroup = await this.findRequired(id, true);
     this.assertOwner(questionGroup, actorId);
+    await this.assertGroupEditable(questionGroup, 'chỉnh sửa');
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException('At least one question group field is required');
     }
     const updated = await this.questionGroupsRepository.save(
       this.questionGroupsRepository.merge(questionGroup, dto),
     );
-    return this.toResponse(updated, []);
+    return this.toResponse(updated, questionGroup.questions ?? []);
   }
 
   async remove(id: string, actorId: string): Promise<void> {
-    const questionGroup = await this.findRequired(id);
+    const questionGroup = await this.findRequired(id, true);
     this.assertOwner(questionGroup, actorId);
+    await this.assertGroupEditable(questionGroup, 'xóa');
     await this.dataSource.transaction(async (manager) => {
       await manager.update(
         Question,
@@ -137,6 +141,38 @@ export class QuestionGroupsService {
 
   async ensureExists(id: string): Promise<void> {
     await this.findRequired(id);
+  }
+
+  async ensureEditable(id: string, actionLabel = 'chỉnh sửa'): Promise<void> {
+    const questionGroup = await this.findRequired(id, true);
+    await this.assertGroupEditable(questionGroup, actionLabel);
+  }
+
+  private async assertGroupEditable(
+    questionGroup: QuestionGroup,
+    actionLabel: string,
+  ): Promise<void> {
+    const lockedQuestion = (questionGroup.questions ?? []).find(
+      (q) => q.status === QuestionStatus.PUBLISHED || q.status === QuestionStatus.PENDING_REVIEW,
+    );
+    if (lockedQuestion) {
+      throw new BadRequestException(
+        lockedQuestion.status === QuestionStatus.PUBLISHED
+          ? `Không thể ${actionLabel} nhóm câu hỏi có chứa câu hỏi đã xuất bản (published).`
+          : `Không thể ${actionLabel} nhóm câu hỏi có chứa câu hỏi đang chờ kiểm duyệt (pending_review).`,
+      );
+    }
+
+    if (typeof this.dataSource?.getRepository === 'function') {
+      const usedInExamsCount = await this.dataSource
+        .getRepository(ExamQuestion)
+        .count({ where: { questionGroupId: questionGroup.id } });
+      if (usedInExamsCount > 0) {
+        throw new BadRequestException(
+          `Không thể ${actionLabel} nhóm câu hỏi đang được sử dụng trong đề thi.`,
+        );
+      }
+    }
   }
 
   private async findRequired(identifier: string, withQuestions = false): Promise<QuestionGroup> {

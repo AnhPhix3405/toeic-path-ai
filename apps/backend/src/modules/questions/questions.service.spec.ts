@@ -27,7 +27,7 @@ describe('QuestionsService', () => {
     remove: jest.fn(),
   };
   const questionRepository = { findPaginated: jest.fn() };
-  const questionGroupsService = { ensureExists: jest.fn() };
+  const questionGroupsService = { ensureExists: jest.fn(), ensureEditable: jest.fn() };
   const questionOptionsRepository = { findOneBy: jest.fn(), remove: jest.fn() };
   const dataSource = { transaction: jest.fn() };
   let service: QuestionsService;
@@ -168,6 +168,41 @@ describe('QuestionsService', () => {
     expect(repository.remove).not.toHaveBeenCalled();
   });
 
+  it('rejects update, delete, assignGroup, and detachGroup when question is published or pending_review', async () => {
+    const publishedQuestion: Question = {
+      ...question,
+      status: QuestionStatus.PUBLISHED,
+      questionGroupId: '40000000-0000-4000-8000-000000000004',
+    };
+    repository.findOne.mockResolvedValue(publishedQuestion);
+
+    await expect(
+      service.update(publishedQuestion.id, { content: 'Tampered' }, publishedQuestion.createdBy),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.remove(publishedQuestion.id, publishedQuestion.createdBy),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.detachGroup(publishedQuestion.id, publishedQuestion.createdBy),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const pendingQuestion: Question = {
+      ...question,
+      status: QuestionStatus.PENDING_REVIEW,
+    };
+    repository.findOne.mockResolvedValue(pendingQuestion);
+    await expect(
+      service.assignGroup(
+        pendingQuestion.id,
+        { questionGroupId: '40000000-0000-4000-8000-000000000004', groupOrder: 1 },
+        pendingQuestion.createdBy,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.remove).not.toHaveBeenCalled();
+  });
+
   it('assigns and detaches an owned question group', async () => {
     const questionGroupId = '40000000-0000-4000-8000-000000000004';
     repository.findOne.mockResolvedValue(question);
@@ -178,7 +213,10 @@ describe('QuestionsService', () => {
     await expect(
       service.assignGroup(question.id, { questionGroupId, groupOrder: 1 }, question.createdBy),
     ).resolves.toMatchObject({ groupOrder: 1 });
-    expect(questionGroupsService.ensureExists).toHaveBeenCalledWith(questionGroupId);
+    expect(questionGroupsService.ensureEditable).toHaveBeenCalledWith(
+      questionGroupId,
+      'gắn câu hỏi vào',
+    );
 
     repository.findOne.mockResolvedValue(question);
     repository.merge.mockReturnValue({ ...question, questionGroupId: null, groupOrder: null });
