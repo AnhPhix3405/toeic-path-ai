@@ -1,6 +1,6 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ExamSectionsConfigurator } from "@/features/exams/components/builder/exam-sections-configurator";
 import { ExamQuestionPickerModal } from "@/features/exams/components/builder/exam-question-picker-modal";
 import { ExamStructureWorkspace } from "@/features/exams/components/builder/exam-structure-workspace";
@@ -8,6 +8,10 @@ import { ExamStructureWorkspace } from "@/features/exams/components/builder/exam
 describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focus 3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("Review Focus 3: blocks invalid placement_test section configuration (< 20 questions or missing Listening/Reading) with inline alert (#1009)", () => {
@@ -463,6 +467,72 @@ describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focu
     await waitFor(() => {
       expect(onBulkRemoveQuestions).toHaveBeenCalledWith(["q-32", "q-34"]);
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("sorts Part 2 single questions by questionCode ascending by default so Select All submits questionIds in ascending order", () => {
+    const onConfirmAdd = vi.fn();
+
+    render(
+      <ExamQuestionPickerModal
+        isOpen={true}
+        version={3}
+        section={{
+          id: "sec-p2",
+          examId: "ex-demo",
+          partId: "part-2-id",
+          partNumber: 2,
+          partName: "Question-Response",
+          targetQuestionsCount: 25,
+          targetDurationMinutes: null,
+        }}
+        existingQuestionIds={[]}
+        availableSingleQuestions={[
+          {
+            id: "q-9",
+            questionCode: "Q-00009",
+            content: "Question 9",
+            status: "published",
+            questionGroupId: null,
+            difficulty: "medium",
+            createdAt: "2026-06-03T00:00:00Z",
+          } as never,
+          {
+            id: "q-7",
+            questionCode: "Q-00007",
+            content: "Question 7",
+            status: "published",
+            questionGroupId: null,
+            difficulty: "easy",
+            createdAt: "2026-06-01T00:00:00Z",
+          } as never,
+          {
+            id: "q-8",
+            questionCode: "Q-00008",
+            content: "Question 8",
+            status: "published",
+            questionGroupId: null,
+            difficulty: "medium",
+            createdAt: "2026-06-02T00:00:00Z",
+          } as never,
+        ]}
+        availableQuestionGroups={[]}
+        isSubmitting={false}
+        onClose={vi.fn()}
+        onConfirmAdd={onConfirmAdd}
+      />
+    );
+
+    const sortSelect = screen.getByLabelText("Sắp xếp câu hỏi") as HTMLSelectElement;
+    expect(sortSelect.value).toBe("code_asc");
+
+    fireEvent.click(screen.getByRole("button", { name: /Chọn tất cả \(3\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Thêm vào đề thi/i }));
+
+    expect(onConfirmAdd).toHaveBeenCalledWith({
+      version: 3,
+      sectionId: "sec-p2",
+      questionIds: ["q-7", "q-8", "q-9"],
     });
   });
 });

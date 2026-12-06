@@ -94,6 +94,8 @@ export interface QueryQuestionsParams {
   questionType?: QuestionType;
   page?: number;
   limit?: number;
+  sortBy?: "createdAt" | "questionCode";
+  sortOrder?: "ASC" | "DESC";
 }
 
 export interface CreateQuestionDto {

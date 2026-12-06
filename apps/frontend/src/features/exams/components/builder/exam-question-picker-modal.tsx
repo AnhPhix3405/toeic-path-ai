@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpDown,
   CheckCircle2,
   CheckSquare,
   ChevronLeft,
@@ -30,6 +31,8 @@ import { QuestionDifficultyBadge } from "@/features/questions/components/questio
 import { AddExamQuestionsDto, ExamSectionItem } from "@/types/exam";
 import { Question, QuestionGroup } from "@/types/question";
 
+export type PickerSortMode = "code_asc" | "code_desc" | "newest";
+
 export interface ExamQuestionPickerModalProps {
   isOpen: boolean;
   version: number;
@@ -42,9 +45,11 @@ export interface ExamQuestionPickerModalProps {
   serverPage?: number;
   serverTotalPages?: number;
   serverTotalItems?: number;
+  serverSortMode?: PickerSortMode;
   onServerPageChange?: (page: number) => void;
   onServerSearchChange?: (search: string) => void;
   onServerCodesChange?: (codes: string[]) => void;
+  onServerSortModeChange?: (mode: PickerSortMode) => void;
   onClose: () => void;
   onConfirmAdd: (dto: AddExamQuestionsDto) => Promise<void> | void;
 }
@@ -71,17 +76,29 @@ export function ExamQuestionPickerModal({
   serverPage = 1,
   serverTotalPages = 1,
   serverTotalItems,
+  serverSortMode,
   onServerPageChange,
   onServerSearchChange,
   onServerCodesChange,
+  onServerSortModeChange,
   onClose,
   onConfirmAdd,
 }: ExamQuestionPickerModalProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [bulkCodesInput, setBulkCodesInput] = useState("");
   const [activeCodesFilter, setActiveCodesFilter] = useState<string[]>([]);
+  const [localSortMode, setLocalSortMode] = useState<PickerSortMode>("code_asc");
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+
+  const effectiveSortMode: PickerSortMode = serverSortMode ?? localSortMode;
+
+  const handleSortModeChange = (nextMode: PickerSortMode) => {
+    setLocalSortMode(nextMode);
+    if (onServerSortModeChange) {
+      onServerSortModeChange(nextMode);
+    }
+  };
 
   const partNumber = section?.partNumber ?? 5;
   const isGroupPart = GROUP_PART_NUMBERS.includes(partNumber);
@@ -121,7 +138,7 @@ export function ExamQuestionPickerModal({
     const activeCodesSet = new Set(
       activeCodesFilter.map((c) => c.toLowerCase())
     );
-    return availableSingleQuestions.filter((q) => {
+    const filtered = availableSingleQuestions.filter((q) => {
       if (q.status !== "published") return false;
       if (q.questionGroupId) return false;
       if (sectionPartId && q.part?.id && q.part.id !== sectionPartId) {
@@ -141,12 +158,31 @@ export function ExamQuestionPickerModal({
       }
       return true;
     });
+
+    if (onServerSortModeChange) {
+      return filtered;
+    }
+
+    return [...filtered].sort((a, b) => {
+      if (effectiveSortMode === "newest") {
+        return (b.createdAt || "").localeCompare(a.createdAt || "");
+      }
+      const codeA = a.questionCode || a.id;
+      const codeB = b.questionCode || b.id;
+      const cmp = codeA.localeCompare(codeB, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      return effectiveSortMode === "code_desc" ? -cmp : cmp;
+    });
   }, [
     availableSingleQuestions,
     searchQuery,
     sectionPartId,
     isServerDriven,
     activeCodesFilter,
+    onServerSortModeChange,
+    effectiveSortMode,
   ]);
 
   // Filter eligible question groups (100% child questions published and match part)
@@ -155,7 +191,7 @@ export function ExamQuestionPickerModal({
     const activeCodesSet = new Set(
       activeCodesFilter.map((c) => c.toLowerCase())
     );
-    return availableQuestionGroups.filter((grp) => {
+    const filtered = availableQuestionGroups.filter((grp) => {
       const qs = grp.questions || [];
       if (qs.length === 0) return false;
       const allPublishedAndMatchPart = qs.every((q) => {
@@ -188,6 +224,23 @@ export function ExamQuestionPickerModal({
       }
       return true;
     });
+
+    if (onServerSortModeChange) {
+      return filtered;
+    }
+
+    return [...filtered].sort((a, b) => {
+      if (effectiveSortMode === "newest") {
+        return (b.createdAt || "").localeCompare(a.createdAt || "");
+      }
+      const codeA = a.groupCode || a.title || a.id;
+      const codeB = b.groupCode || b.title || b.id;
+      const cmp = codeA.localeCompare(codeB, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      return effectiveSortMode === "code_desc" ? -cmp : cmp;
+    });
   }, [
     availableQuestionGroups,
     searchQuery,
@@ -195,6 +248,8 @@ export function ExamQuestionPickerModal({
     sectionPartNumber,
     activeCodesFilter,
     isServerDriven,
+    onServerSortModeChange,
+    effectiveSortMode,
   ]);
 
   if (!section) return null;
@@ -330,6 +385,23 @@ export function ExamQuestionPickerModal({
                 }
                 className="pl-10 h-9 rounded-xl text-xs"
               />
+            </div>
+
+            <div className="relative flex items-center shrink-0">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+              <select
+                aria-label="Sắp xếp câu hỏi"
+                value={effectiveSortMode}
+                disabled={isLoadingBank}
+                onChange={(e) =>
+                  handleSortModeChange(e.target.value as PickerSortMode)
+                }
+                className="h-9 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="code_asc">Mã tăng dần (A → Z)</option>
+                <option value="code_desc">Mã giảm dần (Z → A)</option>
+                <option value="newest">Mới tạo nhất</option>
+              </select>
             </div>
 
             <Button

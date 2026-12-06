@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { ExamPublishingPanel } from "@/features/exams/components/publishing/exam-publishing-panel";
 import { ExamSectionsConfigurator } from "@/features/exams/components/builder/exam-sections-configurator";
 import { ExamStructureWorkspace } from "@/features/exams/components/builder/exam-structure-workspace";
-import { ExamQuestionPickerModal } from "@/features/exams/components/builder/exam-question-picker-modal";
+import {
+  ExamQuestionPickerModal,
+  PickerSortMode,
+} from "@/features/exams/components/builder/exam-question-picker-modal";
 import { ExamAutoGenerateModal } from "@/features/exams/components/builder/exam-auto-generate-modal";
 import { ExamConflictModal } from "@/features/exams/components/exam-conflict-modal";
 import {
@@ -72,6 +75,8 @@ export default function ExamBuilderPage() {
   const [pickerPage, setPickerPage] = useState(1);
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerCodes, setPickerCodes] = useState<string[]>([]);
+  const [pickerSortMode, setPickerSortMode] =
+    useState<PickerSortMode>("code_asc");
 
   const handleServerSearchChange = useCallback((nextSearch: string) => {
     setPickerSearch((prev) => {
@@ -85,13 +90,22 @@ export default function ExamBuilderPage() {
     setPickerCodes(nextCodes);
     setPickerPage(1);
   }, []);
+
+  const handleServerSortModeChange = useCallback((nextMode: PickerSortMode) => {
+    setPickerSortMode(nextMode);
+    setPickerPage(1);
+  }, []);
   const [isAutoGenOpen, setIsAutoGenOpen] = useState(false);
   const [autoGenError, setAutoGenError] = useState<string | null>(null);
   const [checklistError, setChecklistError] =
     useState<PublishChecklistErrorInfo | null>(null);
   const [isConflictOpen, setIsConflictOpen] = useState(false);
 
-  // Load published questions (server-side pagination + search + codes array) when picker modal is open
+  // Load published questions (server-side pagination + search + codes array + sort) when picker modal is open
+  const questionSortBy =
+    pickerSortMode === "newest" ? "createdAt" : "questionCode";
+  const questionSortOrder = pickerSortMode === "code_asc" ? "ASC" : "DESC";
+
   const { data: publishedQuestionsData, isLoading: isQuestionsLoading } =
     useQuestions(
       pickerSection
@@ -102,16 +116,20 @@ export default function ExamBuilderPage() {
             limit: 20,
             search: pickerSearch.trim() || undefined,
             codes: pickerCodes.length > 0 ? pickerCodes : undefined,
+            sortBy: questionSortBy,
+            sortOrder: questionSortOrder,
           }
         : undefined
     );
 
+  const groupSortBy = pickerSortMode === "newest" ? "createdAt" : "groupCode";
   const { data: questionGroupsData, isLoading: isGroupsLoading } = useQuery({
     queryKey: [
       "question-groups",
       pickerSection?.partId ?? null,
       pickerSearch.trim(),
       pickerCodes,
+      pickerSortMode,
     ],
     queryFn: () =>
       questionGroupsService.getQuestionGroups({
@@ -119,6 +137,8 @@ export default function ExamBuilderPage() {
         status: "published",
         search: pickerSearch.trim() || undefined,
         codes: pickerCodes.length > 0 ? pickerCodes : undefined,
+        sortBy: groupSortBy,
+        sortOrder: questionSortOrder,
       }),
     enabled: Boolean(pickerSection),
   });
@@ -309,6 +329,7 @@ export default function ExamBuilderPage() {
           setPickerPage(1);
           setPickerSearch("");
           setPickerCodes([]);
+          setPickerSortMode("code_asc");
           setPickerSection(sec);
         }}
         onOpenAutoGenerate={() => {
@@ -369,9 +390,11 @@ export default function ExamBuilderPage() {
         serverPage={publishedQuestionsData?.page ?? pickerPage}
         serverTotalPages={publishedQuestionsData?.totalPages ?? 1}
         serverTotalItems={publishedQuestionsData?.total ?? 0}
+        serverSortMode={pickerSortMode}
         onServerPageChange={(nextPage) => setPickerPage(nextPage)}
         onServerSearchChange={handleServerSearchChange}
         onServerCodesChange={handleServerCodesChange}
+        onServerSortModeChange={handleServerSortModeChange}
         onClose={() => {
           setPickerSection(null);
           setPickerPage(1);

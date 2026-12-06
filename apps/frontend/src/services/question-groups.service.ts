@@ -29,6 +29,8 @@ export interface QueryQuestionGroupsParams {
   partId?: string;
   status?: string;
   codes?: string[];
+  sortBy?: "createdAt" | "groupCode";
+  sortOrder?: "ASC" | "DESC";
 }
 
 export const questionGroupsService = {
