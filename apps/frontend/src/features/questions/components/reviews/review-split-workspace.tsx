@@ -549,8 +549,10 @@ export function ReviewSplitWorkspace({
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             ) : (
-              <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                {question.explanation || (
+              <div className="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                {question.explanation?.trim() ? (
+                  <MarkdownContent content={question.explanation} />
+                ) : (
                   <span className="italic text-slate-400">
                     Chưa có lời giải chi tiết.
                   </span>

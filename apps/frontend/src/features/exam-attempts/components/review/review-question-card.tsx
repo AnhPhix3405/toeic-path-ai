@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import { QuestionReviewItem } from "@/types/exam-attempt";
 import { cn } from "@/lib/utils";
 
@@ -194,16 +195,21 @@ export function ReviewQuestionCard({
         </div>
       )}
 
-      {/* Explanation Card */}
-      <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50 space-y-1.5">
+      {/* Explanation Card (Markdown Supported) */}
+      <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50 space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-400">
           <Sparkles className="w-4 h-4" />
           Lời giải chi tiết
         </div>
-        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-          {question.explanation ||
-            "Câu hỏi này chưa có lời giải chi tiết bổ sung."}
-        </p>
+        {question.explanation?.trim() ? (
+          <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+            <MarkdownContent content={question.explanation} />
+          </div>
+        ) : (
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Câu hỏi này chưa có lời giải chi tiết bổ sung.
+          </p>
+        )}
       </div>
     </div>
   );

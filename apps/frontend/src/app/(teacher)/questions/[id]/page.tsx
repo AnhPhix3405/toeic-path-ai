@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { CodeBadge } from "@/components/common/code-badge";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
@@ -547,16 +548,16 @@ export default function QuestionDetailPage() {
           </div>
         </div>
 
-        {/* Explanation Card */}
+        {/* Explanation Card (Markdown Supported) */}
         {question.explanation && (
-          <div className="p-4 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-900/40 space-y-1.5">
+          <div className="p-4 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-900/40 space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-400">
               <Sparkles className="w-4 h-4" />
               Lời giải chi tiết
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              {question.explanation}
-            </p>
+            <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+              <MarkdownContent content={question.explanation} />
+            </div>
           </div>
         )}
 

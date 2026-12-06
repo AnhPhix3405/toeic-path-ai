@@ -3,6 +3,7 @@
 import React, { useDeferredValue, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Eye, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import { QuestionDifficultyBadge } from "./question-difficulty-badge";
 import { SingleQuestionFormValues } from "@/lib/validations/question.schema";
 import { useToeicParts } from "@/hooks/use-classification";
@@ -161,9 +162,9 @@ export function QuestionPreviewCard({
             )}
           </button>
           {showExplanation && (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              {deferredValues.explanation}
-            </p>
+            <div className="mt-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <MarkdownContent content={deferredValues.explanation} />
+            </div>
           )}
         </div>
       )}

@@ -49,7 +49,8 @@ describe("Sprint 7 Tasks 3 & 4 — AnswerReviewWorkspace, ScoreTrendChart & Atte
           isCorrect: false,
           isMarkedForReview: true,
           timeSpentSeconds: 14,
-          explanation: "Đáp án đúng là A vì người đàn ông đang gõ máy tính.",
+          explanation:
+            "**Đáp án đúng là A** vì người đàn ông đang gõ máy tính.\n- Từ khóa: `typing on a laptop`",
         },
       ],
     };
@@ -80,7 +81,9 @@ describe("Sprint 7 Tasks 3 & 4 — AnswerReviewWorkspace, ScoreTrendChart & Atte
     fireEvent.click(screen.getByText(/Lời thoại Audio \(Transcript\)/i));
     expect(screen.getByText("(A) He is typing on a laptop.")).toBeTruthy();
 
-    // Explanation visible
+    // Explanation rendered as Markdown (bold + inline code + list item)
+    expect(screen.getByText("Đáp án đúng là A").tagName).toBe("STRONG");
+    expect(screen.getByText("typing on a laptop").tagName).toBe("CODE");
     expect(screen.getByText(/người đàn ông đang gõ máy tính/i)).toBeTruthy();
   });
 

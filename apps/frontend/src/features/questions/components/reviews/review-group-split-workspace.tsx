@@ -275,9 +275,11 @@ export function ReviewGroupSplitWorkspace({
                 </div>
 
                 {q.explanation && (
-                  <div className="p-2.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                  <div className="p-2.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 text-xs text-slate-800 dark:text-slate-200 flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                    <span>{q.explanation}</span>
+                    <div className="min-w-0 flex-1">
+                      <MarkdownContent content={q.explanation} />
+                    </div>
                   </div>
                 )}
               </div>

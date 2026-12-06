@@ -7,12 +7,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
   ArrowLeft,
+  ExternalLink,
+  Eye,
   Film,
+  Info,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   Save,
 } from "lucide-react";
+import { MarkdownContent } from "@/components/common/markdown-content";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -53,6 +58,7 @@ export function SingleQuestionForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
+  const [explanationTab, setExplanationTab] = useState<"write" | "preview">("write");
 
   // PM Point 2: Read-only guard for published/pending_review questions in edit mode
   const isReadOnly =
@@ -443,18 +449,79 @@ export function SingleQuestionForm({
             partError={errors.partId?.message}
           />
 
-          {/* Explanation Textarea */}
-          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-            <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Lời giải chi tiết (Explanation)
-            </label>
-            <Textarea
-              disabled={isReadOnly || isSubmitting}
-              value={currentValues.explanation || ""}
-              onChange={(e) => setValue("explanation", e.target.value)}
-              placeholder="Giải thích vì sao đáp án này đúng, ngữ pháp hoặc từ vựng trọng điểm..."
-              className="min-h-[100px] rounded-xl text-sm"
-            />
+          {/* Explanation Textarea (Markdown Supported) */}
+          <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                Lời giải chi tiết (Explanation — hỗ trợ Markdown)
+              </label>
+
+              <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setExplanationTab("write")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                    explanationTab === "write"
+                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  <Pencil className="w-3 h-3" />
+                  Soạn thảo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExplanationTab("preview")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                    explanationTab === "preview"
+                      ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  <Eye className="w-3 h-3" />
+                  Xem trước
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 px-3 py-2 text-xs text-indigo-900 dark:text-indigo-200">
+              <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                Hỗ trợ định dạng <strong>Markdown</strong> (<code>**in đậm**</code>, danh sách <code>- mục</code>, bảng <code>| cột |</code>). Có thể soạn trước tại{" "}
+                <a
+                  href="https://markdownviewer.pages.dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 underline underline-offset-2 hover:text-indigo-900 dark:hover:text-indigo-100"
+                >
+                  https://markdownviewer.pages.dev
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </p>
+            </div>
+
+            {explanationTab === "write" ? (
+              <Textarea
+                disabled={isReadOnly || isSubmitting}
+                value={currentValues.explanation || ""}
+                onChange={(e) => setValue("explanation", e.target.value)}
+                placeholder="Giải thích vì sao đáp án này đúng (hỗ trợ Markdown: **in đậm**, *nghiêng*, danh sách, bảng từ vựng)..."
+                className="min-h-[140px] rounded-xl text-sm leading-relaxed"
+              />
+            ) : (
+              <div
+                data-testid="explanation-markdown-preview"
+                className="min-h-[140px] p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/50 text-sm text-slate-800 dark:text-slate-200 leading-relaxed"
+              >
+                {currentValues.explanation?.trim() ? (
+                  <MarkdownContent content={currentValues.explanation} />
+                ) : (
+                  <p className="text-xs italic text-slate-500">
+                    Chưa có nội dung lời giải để xem trước.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Form Actions Bottom */}

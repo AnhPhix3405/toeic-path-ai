@@ -150,4 +150,23 @@ describe("SingleQuestionForm Component", () => {
       });
     });
   });
+
+  it("supports Markdown editing and live preview for explanation (Lời giải chi tiết)", () => {
+    renderWithQuery(<SingleQuestionForm mode="create" />);
+
+    const explanationTextarea = screen.getByPlaceholderText(
+      /Giải thích vì sao đáp án này đúng/i
+    );
+    fireEvent.change(explanationTextarea, {
+      target: { value: "**Đáp án A đúng** vì:\n- Có dấu hiệu thì hiện tại đơn" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Xem trước/i }));
+
+    const preview = screen.getByTestId("explanation-markdown-preview");
+    expect(preview.querySelector("strong")?.textContent).toBe("Đáp án A đúng");
+    expect(preview.querySelector("li")?.textContent).toContain(
+      "Có dấu hiệu thì hiện tại đơn"
+    );
+  });
 });
