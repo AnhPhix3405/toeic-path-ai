@@ -95,6 +95,8 @@ export function QuestionTable() {
     partId: store.partId || undefined,
     difficulty: store.difficulty || undefined,
     status: store.status || undefined,
+    sortBy: store.sortBy,
+    sortOrder: store.sortOrder,
     page: store.page,
     limit: store.limit,
   });

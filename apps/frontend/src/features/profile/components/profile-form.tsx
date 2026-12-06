@@ -226,7 +226,9 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
                   htmlFor="bio"
                   className="text-sm font-semibold text-foreground"
                 >
-                  Tiểu sử & Mục tiêu học tập
+                  {profileData.role === "teacher"
+                    ? "Tiểu sử giáo viên"
+                    : "Tiểu sử & Mục tiêu học tập"}
                 </label>
                 <span
                   className={cn(
@@ -241,7 +243,11 @@ export function ProfileForm({ profileData, className }: ProfileFormProps) {
               </div>
               <Textarea
                 id="bio"
-                placeholder="Chia sẻ mục tiêu điểm TOEIC của bạn, điểm mạnh, điểm yếu hoặc lý do học tập..."
+                placeholder={
+                  profileData.role === "teacher"
+                    ? "Giới thiệu kinh nghiệm giảng dạy, chứng chỉ hoặc chuyên môn luyện thi TOEIC của bạn..."
+                    : "Chia sẻ mục tiêu điểm TOEIC của bạn, điểm mạnh, điểm yếu hoặc lý do học tập..."
+                }
                 rows={4}
                 disabled={isPending}
                 className={cn("resize-none", errors.bio && "border-destructive focus-visible:ring-destructive")}

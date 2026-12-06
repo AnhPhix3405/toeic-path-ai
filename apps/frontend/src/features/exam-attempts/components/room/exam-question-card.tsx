@@ -15,12 +15,12 @@ export interface ExamQuestionCardProps {
   onToggleReview: (questionId: string) => void;
 }
 
-function getFallbackPrompt(partNumber: number): string {
+function getFallbackPrompt(partNumber: number): string | null {
   if (partNumber === 1 || partNumber === 2) {
     return "Nghe đoạn âm thanh và chọn phương án chính xác nhất.";
   }
   if (partNumber === 6) {
-    return "Chọn phương án phù hợp nhất để điền vào chỗ trống tương ứng trong đoạn văn.";
+    return null;
   }
   return "Chọn đáp án đúng nhất cho câu hỏi này.";
 }
@@ -100,10 +100,12 @@ export function ExamQuestionCard({
         </div>
       </div>
 
-      {/* Question Prompt (Rule #1002 nullable-safe) */}
-      <p className="text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
-        {promptText}
-      </p>
+      {/* Question Prompt (Rule #1002 nullable-safe; Part 6 omits generic filler prompt) */}
+      {promptText && (
+        <p className="text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+          {promptText}
+        </p>
+      )}
 
       {/* Options A/B/C/D */}
       <div

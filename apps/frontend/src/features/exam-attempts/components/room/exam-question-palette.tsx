@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Bookmark, Grid3X3 } from "lucide-react";
+import { Bookmark, Grid3X3, PanelRightClose } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LocalAnswerState } from "@/stores/exam-room.store";
 import { QuestionDeliveryItem } from "@/types/exam-attempt";
@@ -11,6 +11,7 @@ export interface ExamQuestionPaletteProps {
   answers: Record<string, LocalAnswerState>;
   activeOrderIndex: number;
   onJumpToOrderIndex: (orderIndex: number) => void;
+  onCollapse?: () => void;
 }
 
 type PaletteFilter = "all" | "unanswered" | "flagged";
@@ -20,6 +21,7 @@ export function ExamQuestionPalette({
   answers,
   activeOrderIndex,
   onJumpToOrderIndex,
+  onCollapse,
 }: ExamQuestionPaletteProps) {
   const [filter, setFilter] = useState<PaletteFilter>("all");
   const [jumpInput, setJumpInput] = useState(String(activeOrderIndex));
@@ -73,34 +75,48 @@ export function ExamQuestionPalette({
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
           <Grid3X3 className="w-4 h-4 text-indigo-600" />
           <span>Bảng câu hỏi ({stats.answered}/{stats.total})</span>
         </div>
 
-        {/* #1006 Jump-to-question spinbutton */}
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <label htmlFor="palette-jump-input" className="shrink-0">
-            Đi tới câu:
-          </label>
-          <input
-            id="palette-jump-input"
-            type="number"
-            min={1}
-            max={Math.max(1, questions.length)}
-            value={jumpInput}
-            aria-label="Nhập số câu hỏi cần xem"
-            onChange={(e) => setJumpInput(e.target.value)}
-            onBlur={(e) => commitJump(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commitJump(jumpInput);
-              }
-            }}
-            className="w-14 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-center text-slate-900 dark:text-slate-100"
-          />
+        <div className="flex items-center gap-1.5">
+          {/* #1006 Jump-to-question spinbutton */}
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <label htmlFor="palette-jump-input" className="shrink-0">
+              Đi tới câu:
+            </label>
+            <input
+              id="palette-jump-input"
+              type="number"
+              min={1}
+              max={Math.max(1, questions.length)}
+              value={jumpInput}
+              aria-label="Nhập số câu hỏi cần xem"
+              onChange={(e) => setJumpInput(e.target.value)}
+              onBlur={(e) => commitJump(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitJump(jumpInput);
+                }
+              }}
+              className="w-14 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-center text-slate-900 dark:text-slate-100"
+            />
+          </div>
+
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label="Ẩn bảng câu hỏi"
+              title="Ẩn bảng câu hỏi để mở rộng không gian làm bài"
+              className="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 transition-colors cursor-pointer"
+            >
+              <PanelRightClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 

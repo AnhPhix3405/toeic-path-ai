@@ -535,4 +535,75 @@ describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focu
       questionIds: ["q-7", "q-8", "q-9"],
     });
   });
+
+  it("Rule #1006: paginates questions inside Exam Builder with 10/20 page sizes and page jump input", () => {
+    const questions = Array.from({ length: 12 }, (_, idx) => ({
+      id: `eq-${idx + 1}`,
+      examId: "ex-demo",
+      examSectionId: "sec-p2",
+      questionId: `q-${idx + 1}`,
+      questionCode: `Q-${String(idx + 1).padStart(5, "0")}`,
+      orderIndex: idx + 1,
+      questionGroupId: null,
+      groupOrder: null,
+      partNumber: 2,
+      difficulty: "medium",
+      content: `Part 2 item ${idx + 1}`,
+    }));
+
+    render(
+      <ExamStructureWorkspace
+        structure={{
+          id: "ex-demo",
+          title: "ETS TOEIC DEMO",
+          slug: "ets-toeic-demo",
+          type: "full_test",
+          status: "draft",
+          version: 1,
+          totalQuestions: 12,
+          sections: [
+            {
+              id: "sec-p2",
+              examId: "ex-demo",
+              partId: "part-2",
+              partNumber: 2,
+              partName: "Question-Response",
+              targetQuestionsCount: 25,
+              targetDurationMinutes: null,
+              actualQuestionsCount: 12,
+            },
+          ],
+          questions,
+        }}
+        onOpenQuestionPicker={vi.fn()}
+        onOpenAutoGenerate={vi.fn()}
+        onReorderQuestions={vi.fn()}
+        onRemoveQuestion={vi.fn()}
+      />
+    );
+
+    // Default pageSize=10 -> Q-00001..Q-00010 visible, Q-00011 on page 2
+    expect(screen.getByText("Trang 1 / 2")).toBeTruthy();
+    expect(screen.getByTestId("exam-single-question-q-10")).toBeTruthy();
+    expect(screen.queryByTestId("exam-single-question-q-11")).toBeNull();
+
+    // Jump directly to page 2
+    const jumpInput = screen.getByLabelText("Đi tới trang trong Exam Builder");
+    fireEvent.change(jumpInput, { target: { value: "2" } });
+    fireEvent.keyDown(jumpInput, { key: "Enter" });
+
+    expect(screen.getByText("Trang 2 / 2")).toBeTruthy();
+    expect(screen.getByTestId("exam-single-question-q-11")).toBeTruthy();
+    expect(screen.getByTestId("exam-single-question-q-12")).toBeTruthy();
+
+    // Switch to 20 items per page -> all 12 items visible on page 1
+    const sizeSelect = screen.getByLabelText(
+      "Số mục mỗi trang trong Exam Builder"
+    );
+    fireEvent.change(sizeSelect, { target: { value: "20" } });
+
+    expect(screen.getByText("Trang 1 / 1")).toBeTruthy();
+    expect(screen.getByTestId("exam-single-question-q-1")).toBeTruthy();
+    expect(screen.getByTestId("exam-single-question-q-12")).toBeTruthy();
+  });
 });

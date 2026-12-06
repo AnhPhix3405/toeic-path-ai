@@ -5,6 +5,9 @@ import {
   QuestionType,
 } from "@/types/question";
 
+export type QuestionSortBy = "createdAt" | "questionCode";
+export type SortOrder = "ASC" | "DESC";
+
 export interface QuestionFilterState {
   search: string;
   partId: string | null;
@@ -13,6 +16,8 @@ export interface QuestionFilterState {
   questionType: QuestionType | null;
   topicIds: string[];
   skillIds: string[];
+  sortBy: QuestionSortBy;
+  sortOrder: SortOrder;
   page: number;
   limit: number;
 
@@ -24,6 +29,7 @@ export interface QuestionFilterState {
   setQuestionType: (questionType: QuestionType | null) => void;
   setTopicIds: (topicIds: string[]) => void;
   setSkillIds: (skillIds: string[]) => void;
+  setSort: (sortBy: QuestionSortBy, sortOrder: SortOrder) => void;
   setPage: (page: number) => void;
   setLimit: (limit: number) => void;
   resetFilters: () => void;
@@ -38,6 +44,8 @@ const initialState = {
   questionType: null,
   topicIds: [],
   skillIds: [],
+  sortBy: "createdAt" as QuestionSortBy,
+  sortOrder: "DESC" as SortOrder,
   page: 1,
   limit: 20,
 };
@@ -52,6 +60,7 @@ export const useQuestionFilterStore = create<QuestionFilterState>((set) => ({
   setQuestionType: (questionType) => set({ questionType, page: 1 }),
   setTopicIds: (topicIds) => set({ topicIds, page: 1 }),
   setSkillIds: (skillIds) => set({ skillIds, page: 1 }),
+  setSort: (sortBy, sortOrder) => set({ sortBy, sortOrder, page: 1 }),
   setPage: (page) => set({ page }),
   setLimit: (limit) => set({ limit, page: 1 }),
 
@@ -69,12 +78,19 @@ export const useQuestionFilterStore = create<QuestionFilterState>((set) => ({
 
     const topicIds = params.get("topicIds") ? params.get("topicIds")!.split(",") : [];
     const skillIds = params.get("skillIds") ? params.get("skillIds")!.split(",") : [];
+    const rawSortBy = params.get("sortBy");
+    const sortBy: QuestionSortBy =
+      rawSortBy === "questionCode" ? "questionCode" : "createdAt";
+    const rawSortOrder = params.get("sortOrder")?.toUpperCase();
+    const sortOrder: SortOrder = rawSortOrder === "ASC" ? "ASC" : "DESC";
 
     set({
       search,
       partId,
       difficulty,
       status,
+      sortBy,
+      sortOrder,
       page,
       limit,
       topicIds,

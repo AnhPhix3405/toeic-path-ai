@@ -36,6 +36,10 @@ export function useSyncFilterWithUrl() {
     if (store.status) currentQuery.set("status", store.status);
     if (store.topicIds.length > 0) currentQuery.set("topicIds", store.topicIds.join(","));
     if (store.skillIds.length > 0) currentQuery.set("skillIds", store.skillIds.join(","));
+    if (store.sortBy !== "createdAt" || store.sortOrder !== "DESC") {
+      currentQuery.set("sortBy", store.sortBy);
+      currentQuery.set("sortOrder", store.sortOrder);
+    }
     if (store.page > 1) currentQuery.set("page", store.page.toString());
     if (store.limit !== 20) currentQuery.set("limit", store.limit.toString());
 
@@ -51,6 +55,8 @@ export function useSyncFilterWithUrl() {
     store.status,
     store.topicIds,
     store.skillIds,
+    store.sortBy,
+    store.sortOrder,
     store.page,
     store.limit,
     pathname,

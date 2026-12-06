@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowUpDown,
   BookOpen,
   Calendar,
   Edit2,
@@ -56,9 +57,27 @@ export function QuestionGroupTable() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
+  const rawUrlSort = searchParams.get("sort");
+  const sortMode: "newest" | "code_asc" | "code_desc" =
+    rawUrlSort === "code_asc" || rawUrlSort === "code_desc"
+      ? rawUrlSort
+      : "newest";
 
   const [searchInput, setSearchInput] = useState(urlSearch);
-  const { data: groups, isLoading, isFetching, refetch } = useQuestionGroups();
+  const groupQueryParams = useMemo(
+    () =>
+      sortMode === "newest"
+        ? undefined
+        : {
+            sortBy: "groupCode" as const,
+            sortOrder: (sortMode === "code_asc" ? "ASC" : "DESC") as
+              | "ASC"
+              | "DESC",
+          },
+    [sortMode]
+  );
+  const { data: groups, isLoading, isFetching, refetch } =
+    useQuestionGroups(groupQueryParams);
   const deleteMutation = useDeleteQuestionGroup();
 
   const [groupToDelete, setGroupToDelete] = useState<QuestionGroup | null>(null);
@@ -85,10 +104,22 @@ export function QuestionGroupTable() {
     return () => clearTimeout(timer);
   }, [searchInput, urlSearch, searchParams, router, pathname]);
 
+  const handleSortChange = (nextSort: "newest" | "code_asc" | "code_desc") => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextSort === "newest") {
+      params.delete("sort");
+    } else {
+      params.set("sort", nextSort);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
   const handleResetFilters = () => {
     setSearchInput("");
     const params = new URLSearchParams(searchParams.toString());
     params.delete("search");
+    params.delete("sort");
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
@@ -101,19 +132,35 @@ export function QuestionGroupTable() {
 
   const allGroups = useMemo(() => groups || [], [groups]);
   const activeQuery = (searchInput.trim() || urlSearch.trim()).toLowerCase();
+  const hasActiveFilters = Boolean(activeQuery || sortMode !== "newest");
   const groupList = useMemo(() => {
-    if (!activeQuery) return allGroups;
-    return allGroups.filter((g) => {
-      const code = (g.groupCode || "").toLowerCase();
-      const title = (g.title || "").toLowerCase();
-      const ctx = (g.context || "").toLowerCase();
-      return (
-        code.includes(activeQuery) ||
-        title.includes(activeQuery) ||
-        ctx.includes(activeQuery)
-      );
+    const filtered = !activeQuery
+      ? allGroups
+      : allGroups.filter((g) => {
+          const code = (g.groupCode || "").toLowerCase();
+          const title = (g.title || "").toLowerCase();
+          const ctx = (g.context || "").toLowerCase();
+          return (
+            code.includes(activeQuery) ||
+            title.includes(activeQuery) ||
+            ctx.includes(activeQuery)
+          );
+        });
+
+    if (sortMode === "newest") {
+      return filtered;
+    }
+
+    return [...filtered].sort((a, b) => {
+      const codeA = a.groupCode || a.id;
+      const codeB = b.groupCode || b.id;
+      const cmp = codeA.localeCompare(codeB, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      return sortMode === "code_desc" ? -cmp : cmp;
     });
-  }, [allGroups, activeQuery]);
+  }, [allGroups, activeQuery, sortMode]);
 
   const toolbar = (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -139,8 +186,26 @@ export function QuestionGroupTable() {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        {activeQuery && (
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex items-center">
+          <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+          <select
+            aria-label="Sắp xếp nhóm câu hỏi theo mã"
+            value={sortMode}
+            onChange={(e) =>
+              handleSortChange(
+                e.target.value as "newest" | "code_asc" | "code_desc"
+              )
+            }
+            className="h-9 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="newest">Mới tạo nhất</option>
+            <option value="code_asc">Mã tăng dần (A → Z)</option>
+            <option value="code_desc">Mã giảm dần (Z → A)</option>
+          </select>
+        </div>
+
+        {hasActiveFilters && (
           <Button
             type="button"
             variant="ghost"

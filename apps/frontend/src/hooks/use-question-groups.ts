@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { questionGroupsService } from "@/services/question-groups.service";
+import {
+  questionGroupsService,
+  type QueryQuestionGroupsParams,
+} from "@/services/question-groups.service";
 import {
   CreateQuestionGroupDto,
   UpdateQuestionGroupDto,
 } from "@/types/question";
 
-export function useQuestionGroups() {
+export function useQuestionGroups(params?: QueryQuestionGroupsParams) {
   return useQuery({
-    queryKey: ["question-groups"],
-    queryFn: () => questionGroupsService.getQuestionGroups(),
+    queryKey: params ? ["question-groups", params] : ["question-groups"],
+    queryFn: () => questionGroupsService.getQuestionGroups(params),
   });
 }
 

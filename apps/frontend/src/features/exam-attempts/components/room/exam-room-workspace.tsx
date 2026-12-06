@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -47,6 +47,7 @@ export function ExamRoomWorkspace({
   const attemptId = overview.id;
   const router = useRouter();
   const [isPaletteDrawerOpen, setIsPaletteDrawerOpen] = useState(false);
+  const [isDesktopPaletteOpen, setIsDesktopPaletteOpen] = useState(true);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -407,31 +408,57 @@ export function ExamRoomWorkspace({
 
       {/* Part Tabs Bar */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div
-          role="tablist"
-          aria-label="Các phần thi trong bài làm"
-          className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto"
-        >
-          {availableParts.map((partNum) => {
-            const isSelected = partNum === activePartNumber;
-            return (
-              <button
-                key={partNum}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => handleSelectPartTab(partNum)}
-                className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors cursor-pointer",
-                  isSelected
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Part {partNum}
-              </button>
-            );
-          })}
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Các phần thi trong bài làm"
+            className="flex items-center gap-1.5 overflow-x-auto"
+          >
+            {availableParts.map((partNum) => {
+              const isSelected = partNum === activePartNumber;
+              return (
+                <button
+                  key={partNum}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectPartTab(partNum)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors cursor-pointer",
+                    isSelected
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  )}
+                >
+                  Part {partNum}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsDesktopPaletteOpen((prev) => !prev)}
+            aria-expanded={isDesktopPaletteOpen}
+            aria-label={
+              isDesktopPaletteOpen
+                ? "Ẩn bảng câu hỏi"
+                : "Hiện bảng câu hỏi"
+            }
+            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors shrink-0 cursor-pointer"
+          >
+            {isDesktopPaletteOpen ? (
+              <>
+                <PanelRightClose className="w-3.5 h-3.5" />
+                Ẩn bảng câu hỏi
+              </>
+            ) : (
+              <>
+                <PanelRightOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                Hiện bảng câu hỏi ({answeredCount}/{delivery.questions.length})
+              </>
+            )}
+          </button>
         </div>
       </div>
 
@@ -439,7 +466,12 @@ export function ExamRoomWorkspace({
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Question & Context Area */}
-          <div className="lg:col-span-9 space-y-4">
+          <div
+            className={cn(
+              "space-y-4",
+              isDesktopPaletteOpen ? "lg:col-span-9" : "lg:col-span-12"
+            )}
+          >
             {activeQuestion ? (
               <div
                 className={cn(
@@ -512,14 +544,20 @@ export function ExamRoomWorkspace({
           </div>
 
           {/* Desktop Question Palette Sidebar */}
-          <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-20">
-            <ExamQuestionPalette
-              questions={delivery.questions}
-              answers={answersMap}
-              activeOrderIndex={activeOrderIndex}
-              onJumpToOrderIndex={handleJumpToOrderIndex}
-            />
-          </aside>
+          {isDesktopPaletteOpen && (
+            <aside
+              data-testid="desktop-question-palette"
+              className="hidden lg:block lg:col-span-3 lg:sticky lg:top-20"
+            >
+              <ExamQuestionPalette
+                questions={delivery.questions}
+                answers={answersMap}
+                activeOrderIndex={activeOrderIndex}
+                onJumpToOrderIndex={handleJumpToOrderIndex}
+                onCollapse={() => setIsDesktopPaletteOpen(false)}
+              />
+            </aside>
+          )}
         </div>
       </main>
 

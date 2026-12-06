@@ -8,6 +8,8 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   FileQuestion,
@@ -156,6 +158,9 @@ export function ExamStructureWorkspace({
   );
   const [selectedRepIds, setSelectedRepIds] = useState<string[]>([]);
   const [isBulkConfirmOpen, setIsBulkConfirmOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<10 | 20>(10);
+  const [pageJumpInput, setPageJumpInput] = useState("1");
 
   const effectiveSection = useMemo(
     () =>
@@ -220,6 +225,30 @@ export function ExamStructureWorkspace({
     () => displayBlocks.filter((b) => b.kind === "group").length,
     [displayBlocks]
   );
+
+  const totalBlocks = displayBlocks.length;
+  const totalPages = Math.max(1, Math.ceil(totalBlocks / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const pageStartIdx = (safePage - 1) * pageSize;
+  const paginatedBlocks = useMemo(
+    () => displayBlocks.slice(pageStartIdx, pageStartIdx + pageSize),
+    [displayBlocks, pageStartIdx, pageSize]
+  );
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages);
+    setCurrentPage(clamped);
+    setPageJumpInput(String(clamped));
+  };
+
+  const commitPageJump = (rawValue: string) => {
+    const parsed = Number(rawValue);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= totalPages) {
+      goToPage(parsed);
+    } else {
+      setPageJumpInput(String(safePage));
+    }
+  };
 
   const getBlockRepId = (block: SectionDisplayBlock): string =>
     block.kind === "group" ? block.items[0].questionId : block.item.questionId;
@@ -368,6 +397,8 @@ export function ExamStructureWorkspace({
                 onClick={() => {
                   setActiveSectionId(sec.id);
                   setSelectedRepIds([]);
+                  setCurrentPage(1);
+                  setPageJumpInput("1");
                 }}
                 className={`px-3.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   isActive
@@ -507,7 +538,8 @@ export function ExamStructureWorkspace({
                 </div>
               )}
 
-              {displayBlocks.map((block, blockIdx) => {
+              {paginatedBlocks.map((block, localIdx) => {
+                const blockIdx = pageStartIdx + localIdx;
                 if (block.kind === "group") {
                   const firstItem = block.items[0];
                   const isBlockSelected = selectedRepIdSet.has(
@@ -762,6 +794,98 @@ export function ExamStructureWorkspace({
                   </div>
                 );
               })}
+
+              {/* Pagination Footer (#1006: 10 / 20 per page + page jump) */}
+              <div
+                data-testid="exam-builder-pagination"
+                className="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span>
+                    Hiển thị{" "}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {pageStartIdx + 1}–
+                      {Math.min(pageStartIdx + pageSize, totalBlocks)}
+                    </strong>{" "}
+                    /{" "}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {totalBlocks}
+                    </strong>{" "}
+                    {groupBlockCount > 0 ? "nhóm" : "câu"}
+                  </span>
+
+                  <select
+                    aria-label="Số mục mỗi trang trong Exam Builder"
+                    value={pageSize}
+                    onChange={(e) => {
+                      const nextSize = Number(e.target.value) === 20 ? 20 : 10;
+                      setPageSize(nextSize);
+                      setCurrentPage(1);
+                      setPageJumpInput("1");
+                    }}
+                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    <option value={10}>10 dòng / trang</option>
+                    <option value={20}>20 dòng / trang</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage <= 1}
+                    onClick={() => goToPage(safePage - 1)}
+                    className="h-8 px-2.5 rounded-lg text-xs cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
+                    Trước
+                  </Button>
+
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 px-1">
+                    Trang {safePage} / {totalPages}
+                  </span>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage >= totalPages}
+                    onClick={() => goToPage(safePage + 1)}
+                    className="h-8 px-2.5 rounded-lg text-xs cursor-pointer"
+                  >
+                    Sau
+                    <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+                  </Button>
+
+                  <div className="flex items-center gap-1.5 pl-1">
+                    <label
+                      htmlFor="builder-page-jump"
+                      className="text-xs text-slate-600 dark:text-slate-300 shrink-0"
+                    >
+                      Đi tới trang:
+                    </label>
+                    <input
+                      id="builder-page-jump"
+                      type="number"
+                      min={1}
+                      max={totalPages}
+                      value={pageJumpInput}
+                      aria-label="Đi tới trang trong Exam Builder"
+                      onChange={(e) => setPageJumpInput(e.target.value)}
+                      onBlur={(e) => commitPageJump(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          commitPageJump(pageJumpInput);
+                        }
+                      }}
+                      className="w-14 h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-center text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -49,8 +49,17 @@ export function QuestionFilters() {
       store.difficulty ||
       store.status ||
       store.topicIds.length > 0 ||
-      store.skillIds.length > 0
+      store.skillIds.length > 0 ||
+      store.sortBy !== "createdAt" ||
+      store.sortOrder !== "DESC"
   );
+
+  const sortSelectValue =
+    store.sortBy === "questionCode"
+      ? store.sortOrder === "ASC"
+        ? "code_asc"
+        : "code_desc"
+      : "newest";
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -147,7 +156,7 @@ export function QuestionFilters() {
       </div>
 
       {/* Dropdown Filters Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
         {/* TOEIC Part Filter */}
         <div>
           <Select
@@ -210,6 +219,34 @@ export function QuestionFilters() {
               <SelectItem value="published">Đã xuất bản</SelectItem>
               <SelectItem value="revision_requested">Yêu cầu sửa</SelectItem>
               <SelectItem value="rejected">Từ chối</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Sort by Code / Created Date */}
+        <div>
+          <Select
+            value={sortSelectValue}
+            onValueChange={(val) => {
+              if (val === "code_asc") {
+                store.setSort("questionCode", "ASC");
+              } else if (val === "code_desc") {
+                store.setSort("questionCode", "DESC");
+              } else {
+                store.setSort("createdAt", "DESC");
+              }
+            }}
+          >
+            <SelectTrigger
+              aria-label="Sắp xếp câu hỏi theo mã"
+              className="h-9 rounded-xl text-xs"
+            >
+              <SelectValue placeholder="Sắp xếp theo mã" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Mới tạo nhất</SelectItem>
+              <SelectItem value="code_asc">Mã tăng dần (A → Z)</SelectItem>
+              <SelectItem value="code_desc">Mã giảm dần (Z → A)</SelectItem>
             </SelectContent>
           </Select>
         </div>

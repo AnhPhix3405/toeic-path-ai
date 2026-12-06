@@ -100,6 +100,35 @@ describe("TOEIC Split-Screen Exam Room, Nullable Content (#1002), Keyboard Guard
       screen.getByText(/Notice regarding office renovation/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/#131/i)).toBeInTheDocument();
+
+    // Part 6 omits distracting generic filler prompt when content is null
+    expect(
+      screen.queryByText(
+        /Chọn phương án phù hợp nhất để điền vào chỗ trống tương ứng trong đoạn văn/i
+      )
+    ).not.toBeInTheDocument();
+  });
+
+  it("allows collapsing and re-opening the desktop Question Palette sidebar", () => {
+    render(<ExamRoomWorkspace overview={overview} delivery={delivery} />);
+
+    expect(screen.getByTestId("desktop-question-palette")).toBeInTheDocument();
+
+    const collapseButtons = screen.getAllByRole("button", {
+      name: /Ẩn bảng câu hỏi/i,
+    });
+    fireEvent.click(collapseButtons[0]);
+
+    expect(
+      screen.queryByTestId("desktop-question-palette")
+    ).not.toBeInTheDocument();
+
+    const expandButton = screen.getByRole("button", {
+      name: /Hiện bảng câu hỏi/i,
+    });
+    fireEvent.click(expandButton);
+
+    expect(screen.getByTestId("desktop-question-palette")).toBeInTheDocument();
   });
 
   it("PMR 025 #4: ignores global 1..4 / A..D keyboard shortcuts while typing inside the 'Đi tới câu' spinbutton", () => {

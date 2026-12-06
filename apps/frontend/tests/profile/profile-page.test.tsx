@@ -121,5 +121,49 @@ describe("ProfilePage Integration Tests", () => {
     // Form Section
     expect(screen.getByText("Thông Tin Cá Nhân")).toBeInTheDocument();
     expect(screen.getByLabelText(/Họ và tên/i)).toHaveValue("Nguyen Van A");
+    expect(screen.getByText("Mẹo Cá Nhân Hóa AI")).toBeInTheDocument();
+    expect(screen.getByText("Tiểu sử & Mục tiêu học tập")).toBeInTheDocument();
+  });
+
+  it("hides AI personalization tip and renames bio label to 'Tiểu sử giáo viên' for teacher accounts", () => {
+    const teacherProfile: ProfileResponse = {
+      ...mockProfileData,
+      email: "teacher@toeicpath.ai",
+      role: "teacher",
+      profile: {
+        ...mockProfileData.profile,
+        fullName: "Tran Thi B",
+        bio: "10 năm kinh nghiệm giảng dạy TOEIC.",
+      },
+    };
+    useAuthStore.setState({
+      user: {
+        id: "user-uuid-123",
+        email: "teacher@toeicpath.ai",
+        fullName: "Tran Thi B",
+        role: "teacher",
+        createdAt: "2026-01-01",
+      },
+      token: "fake-jwt",
+      role: "teacher",
+      isAuthenticated: true,
+      isLoading: false,
+      isInitialized: true,
+    });
+    vi.mocked(useProfile).mockReturnValue({
+      data: teacherProfile,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: mockRefetch,
+    } as never);
+
+    render(<ProfilePage />);
+
+    expect(screen.queryByText("Mẹo Cá Nhân Hóa AI")).not.toBeInTheDocument();
+    expect(screen.getByText("Tiểu sử giáo viên")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Tiểu sử & Mục tiêu học tập")
+    ).not.toBeInTheDocument();
   });
 });

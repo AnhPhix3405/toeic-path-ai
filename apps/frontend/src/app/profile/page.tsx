@@ -19,6 +19,7 @@ export default function ProfilePage() {
 
   // Determine current active layout role (defaults to student if not yet initialized)
   const currentRole: UserRole = (profileData?.role || user?.role || "student") as UserRole;
+  const isTeacher = currentRole === "teacher";
 
   return (
     <AppLayout role={currentRole}>
@@ -72,23 +73,25 @@ export default function ProfilePage() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-border/80 bg-linear-to-br from-primary/5 via-card to-card shadow-xs">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-primary" />
-                      Mẹo Cá Nhân Hóa AI
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground space-y-2.5">
-                    <p>
-                      Cập nhật đầy đủ <strong>mục tiêu học tập</strong> trong phần tiểu sử để gia sư AI tự động tinh chỉnh lộ trình và bài tập phù hợp nhất với bạn.
-                    </p>
-                    <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                      <span>Thông tin cá nhân của bạn luôn được bảo mật an toàn.</span>
-                    </div>
-                  </CardContent>
-                </Card>
+                {!isTeacher && (
+                  <Card className="border-border/80 bg-linear-to-br from-primary/5 via-card to-card shadow-xs">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        Mẹo Cá Nhân Hóa AI
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-xs text-muted-foreground space-y-2.5">
+                      <p>
+                        Cập nhật đầy đủ <strong>mục tiêu học tập</strong> trong phần tiểu sử để gia sư AI tự động tinh chỉnh lộ trình và bài tập phù hợp nhất với bạn.
+                      </p>
+                      <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                        <span>Thông tin cá nhân của bạn luôn được bảo mật an toàn.</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
 
               {/* Right Column: Profile Form & Account Summary */}
