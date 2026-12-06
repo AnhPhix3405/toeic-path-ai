@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body className={`${plusJakartaSans.variable} font-sans antialiased min-h-screen bg-background text-foreground`}>
+      <body className={`${plusJakartaSans.variable} font-sans min-h-screen bg-background text-foreground`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

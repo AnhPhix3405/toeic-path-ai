@@ -3,25 +3,25 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 0 0% 10.2%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 10.2%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 0 0% 10.2%;
 
     --primary: 221.2 83.2% 53.3%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary-foreground: 0 0% 10.2%;
 
     --muted: 210 40% 95%;
-    --muted-foreground: 217 30% 24%;
+    --muted-foreground: 0 0% 28%;
 
     --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent-foreground: 0 0% 10.2%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
@@ -105,6 +105,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
+  /* Bind Plus Jakarta Sans (with Vietnamese support) to font-sans */
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Slightly fuller weights so regular body text is crisp and not too thin */
+  --font-weight-normal: 500;
+  --font-weight-medium: 550;
+
   /* Slightly larger readable typography scale across the app */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
@@ -119,25 +126,30 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans;
     font-size: 15px;
+    font-weight: 500;
     line-height: 1.6;
   }
 }
 
 @layer utilities {
-  /* Improve body & secondary text legibility (WCAG AAA) without breaking hover/dark utilities */
+  /* Standardize regular text to #1a1a1a in light mode without breaking hover/dark utilities */
   :where(:root:not(.dark)) .text-slate-400,
   :where(:root:not(.dark)) .text-gray-400 {
-    color: #334155;
+    color: #4a4a4a;
   }
   :where(:root:not(.dark)) .text-slate-500,
-  :where(:root:not(.dark)) .text-gray-500 {
-    color: #1e293b;
-  }
+  :where(:root:not(.dark)) .text-gray-500,
   :where(:root:not(.dark)) .text-slate-600,
-  :where(:root:not(.dark)) .text-gray-600 {
-    color: #0f172a;
+  :where(:root:not(.dark)) .text-gray-600,
+  :where(:root:not(.dark)) .text-slate-700,
+  :where(:root:not(.dark)) .text-gray-700,
+  :where(:root:not(.dark)) .text-slate-800,
+  :where(:root:not(.dark)) .text-gray-800,
+  :where(:root:not(.dark)) .text-slate-900,
+  :where(:root:not(.dark)) .text-gray-900 {
+    color: #1a1a1a;
   }
   :where(.dark) .text-slate-400,
   :where(.dark) .dark\:text-slate-400 {
