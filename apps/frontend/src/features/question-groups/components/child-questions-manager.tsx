@@ -20,19 +20,27 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { QuestionDifficultyBadge } from "@/features/questions/components/question-difficulty-badge";
+import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
 import { useAssignQuestionGroup, useDetachQuestionGroup, useQuestions } from "@/hooks/use-questions";
 import { Question } from "@/types/question";
-import { toast } from "sonner";
+import { getQuestionGroupLockInfo } from "../utils/group-status";
 
 interface ChildQuestionsManagerProps {
   groupId: string;
   questions: Question[];
+  isGroupLocked?: boolean;
+  lockReason?: string | null;
 }
 
 export function ChildQuestionsManager({
   groupId,
   questions,
+  isGroupLocked,
+  lockReason,
 }: ChildQuestionsManagerProps) {
+  const derivedLock = getQuestionGroupLockInfo(questions);
+  const groupLocked = isGroupLocked ?? derivedLock.isLocked;
+  const effectiveLockReason = lockReason ?? derivedLock.lockReason;
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
   const [questionToDetach, setQuestionToDetach] = useState<Question | null>(null);
@@ -102,6 +110,8 @@ export function ChildQuestionsManager({
         <Button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
+          disabled={groupLocked}
+          title={effectiveLockReason ?? undefined}
           className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm text-xs h-9"
         >
           <Plus className="w-4 h-4 mr-1.5" />
@@ -142,7 +152,8 @@ export function ChildQuestionsManager({
                     >
                       {q.content}
                     </Link>
-                    <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-400">
+                      <QuestionStatusBadge status={q.status} />
                       <QuestionDifficultyBadge difficulty={q.difficulty} />
                       {correctOpt && (
                         <span className="text-emerald-600 dark:text-emerald-400 flex items-center">
@@ -168,9 +179,21 @@ export function ChildQuestionsManager({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    disabled={
+                      groupLocked ||
+                      q.status === "published" ||
+                      q.status === "pending_review"
+                    }
                     onClick={() => setQuestionToDetach(q)}
-                    className="h-8 w-8 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                    title="Gỡ khỏi nhóm"
+                    className="h-8 w-8 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+                    title={
+                      groupLocked ||
+                      q.status === "published" ||
+                      q.status === "pending_review"
+                        ? effectiveLockReason ??
+                          "Không thể gỡ câu hỏi đã xuất bản hoặc đang chờ duyệt"
+                        : "Gỡ khỏi nhóm"
+                    }
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>

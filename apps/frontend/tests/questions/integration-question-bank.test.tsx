@@ -195,7 +195,7 @@ describe("Integration Flow: TOEIC Question Bank & Question Group Management", ()
       id: "child-q-1",
       content: "What is being offered at a discount?",
       questionType: "single_choice",
-      status: "published",
+      status: "draft",
       groupOrder: 1,
       explanation: null,
       options: [

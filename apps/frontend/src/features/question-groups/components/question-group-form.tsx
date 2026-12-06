@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ExternalLink, Film, Info, Loader2, Plus, Save } from "lucide-react";
+import { ArrowLeft, ExternalLink, Film, Info, Loader2, Lock, Plus, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,9 @@ import { QuestionGroup } from "@/types/question";
 import { toast } from "sonner";
 import { MediaAttachmentList } from "@/features/media/components/media-attachment-list";
 import { MediaManagerModal } from "@/features/media/components/media-manager-modal";
+import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
 import { useQuestionGroupMedia, useDeleteMedia } from "@/hooks/use-media";
+import { getQuestionGroupLockInfo } from "../utils/group-status";
 
 interface QuestionGroupFormProps {
   initialGroup?: QuestionGroup | null;
@@ -41,6 +43,9 @@ export function QuestionGroupForm({
   const deleteMediaMutation = useDeleteMedia();
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  const lockInfo = getQuestionGroupLockInfo(initialGroup?.questions);
+  const isReadOnly = mode === "edit" && lockInfo.isLocked;
 
   const groupId = initialGroup?.id;
   const { data: mediaItems = [], isLoading: isMediaLoading } = useQuestionGroupMedia(groupId);
@@ -63,6 +68,9 @@ export function QuestionGroupForm({
   const currentValues = watch();
 
   const onSubmit = async (values: QuestionGroupFormValues) => {
+    if (isReadOnly) {
+      return;
+    }
     setServerError(null);
 
     try {
@@ -96,6 +104,24 @@ export function QuestionGroupForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {isReadOnly && lockInfo.lockStatus && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+        >
+          <Lock className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <div className="font-semibold flex flex-wrap items-center gap-1.5">
+              <span>Nhóm câu hỏi này đang bị khóa chỉnh sửa do có câu hỏi ở trạng thái</span>
+              <QuestionStatusBadge status={lockInfo.lockStatus} />
+            </div>
+            <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">
+              {lockInfo.lockReason}
+            </p>
+          </div>
+        </div>
+      )}
+
       {serverError && (
         <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-sm">
           {serverError}
@@ -113,7 +139,7 @@ export function QuestionGroupForm({
               </label>
               <Input
                 {...register("title")}
-                disabled={isSubmitting}
+                disabled={isReadOnly || isSubmitting}
                 placeholder="Ví dụ: Questions 153-155: E-mail from Regional Sales Manager"
                 className="h-10 rounded-xl"
               />
@@ -151,7 +177,7 @@ export function QuestionGroupForm({
               </div>
               <Textarea
                 {...register("context")}
-                disabled={isSubmitting}
+                disabled={isReadOnly || isSubmitting}
                 placeholder="Dán nội dung bài đọc, email, bảng biểu (hỗ trợ Markdown như **in đậm**, bảng | cột 1 | cột 2 |) trực tiếp tại đây — khung bên phải sẽ tự động xem trước..."
                 className={`min-h-[260px] rounded-xl text-sm leading-relaxed ${
                   errors.context ? "border-rose-500 focus-visible:ring-rose-500" : ""
@@ -178,7 +204,7 @@ export function QuestionGroupForm({
                 </p>
               </div>
 
-              {groupId && (
+              {groupId && !isReadOnly && (
                 <Button
                   type="button"
                   size="sm"
@@ -197,9 +223,15 @@ export function QuestionGroupForm({
               <MediaAttachmentList
                 mediaItems={mediaItems}
                 isLoading={isMediaLoading}
-                onDelete={async (id) => {
-                  await deleteMediaMutation.mutateAsync(id);
-                }}
+                parentStatus={lockInfo.lockStatus ?? undefined}
+                canModify={!isReadOnly}
+                onDelete={
+                  isReadOnly
+                    ? undefined
+                    : async (id) => {
+                        await deleteMediaMutation.mutateAsync(id);
+                      }
+                }
               />
             ) : (
               <div className="p-4 rounded-xl border border-dashed text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/30">
@@ -221,23 +253,25 @@ export function QuestionGroupForm({
               Quay lại danh sách
             </Button>
 
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm px-6"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Đang lưu...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  {mode === "create" ? "Tạo nhóm câu hỏi" : "Lưu thay đổi"}
-                </>
-              )}
-            </Button>
+            {!isReadOnly && (
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm px-6"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Đang lưu...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    {mode === "create" ? "Tạo nhóm câu hỏi" : "Lưu thay đổi"}
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
 

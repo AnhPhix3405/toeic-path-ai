@@ -89,4 +89,42 @@ describe("QuestionGroupForm Component", () => {
       );
     });
   });
+
+  it("shows read-only guard, disables inputs, and hides save/media actions when editing a group with published child questions", () => {
+    renderWithQuery(
+      <QuestionGroupForm
+        mode="edit"
+        initialGroup={{
+          id: "grp-pub-1",
+          groupCode: "QG-00010",
+          title: "Published Reading Passage",
+          context: "This passage belongs to a published TOEIC exam group.",
+          createdAt: "2026-06-01T00:00:00.000Z",
+          updatedAt: "2026-06-01T00:00:00.000Z",
+          questions: [
+            {
+              id: "q-pub-1",
+              status: "published",
+            } as never,
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /khóa chỉnh sửa/i
+    );
+    expect(
+      screen.getByDisplayValue("Published Reading Passage")
+    ).toBeDisabled();
+    expect(
+      screen.getByDisplayValue(
+        "This passage belongs to a published TOEIC exam group."
+      )
+    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Lưu thay đổi/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Quản lý tài nguyên/i })
+    ).toBeNull();
+  });
 });

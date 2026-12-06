@@ -13,7 +13,7 @@ const mockChildQuestions: Question[] = [
     id: "child-1",
     content: "What is the purpose of the email?",
     questionType: "single_choice",
-    status: "published",
+    status: "draft",
     groupOrder: 1,
     explanation: null,
     options: [
@@ -102,5 +102,20 @@ describe("ChildQuestionsManager Component", () => {
 
     expect(screen.getByText("Gán câu hỏi vào nhóm bài đọc")).toBeDefined();
     expect(screen.getByText("Who will present next week?")).toBeDefined();
+  });
+
+  it("disables assign and detach buttons when group contains a published child question", () => {
+    const publishedChildren: Question[] = [
+      { ...mockChildQuestions[0], status: "published" },
+    ];
+    renderWithQuery(
+      <ChildQuestionsManager groupId="g-100" questions={publishedChildren} />
+    );
+
+    const assignBtn = screen.getByRole("button", {
+      name: /Gán câu hỏi vào nhóm/i,
+    });
+    expect(assignBtn).toBeDisabled();
+    expect(screen.queryByTitle("Gỡ khỏi nhóm")).toBeNull();
   });
 });

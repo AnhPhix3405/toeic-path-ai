@@ -11,6 +11,7 @@ import {
   Eye,
   FileQuestion,
   Loader2,
+  Lock,
   MoreHorizontal,
   Plus,
   RefreshCw,
@@ -46,6 +47,8 @@ import {
 } from "@/components/ui/dialog";
 import { useDeleteQuestionGroup, useQuestionGroups } from "@/hooks/use-question-groups";
 import { CodeBadge } from "@/components/common/code-badge";
+import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
+import { getQuestionGroupLockInfo } from "../utils/group-status";
 import { QuestionGroup } from "@/types/question";
 
 export function QuestionGroupTable() {
@@ -254,6 +257,7 @@ export function QuestionGroupTable() {
           <TableBody>
             {groupList.map((group) => {
               const childCount = group.questions?.length || 0;
+              const lockInfo = getQuestionGroupLockInfo(group.questions);
 
               return (
                 <TableRow
@@ -264,8 +268,11 @@ export function QuestionGroupTable() {
                   <TableCell className="font-medium text-slate-900 dark:text-slate-100">
                     <div className="space-y-1">
                       {group.groupCode && (
-                        <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <CodeBadge code={group.groupCode} label="Mã nhóm" />
+                          {lockInfo.lockStatus && (
+                            <QuestionStatusBadge status={lockInfo.lockStatus} />
+                          )}
                         </div>
                       )}
                       <Link
@@ -323,18 +330,33 @@ export function QuestionGroupTable() {
                           </Link>
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem asChild>
-                          <Link
-                            href={`/question-groups/${group.groupCode || group.id}/edit`}
+                        {lockInfo.isLocked ? (
+                          <DropdownMenuItem
+                            disabled
+                            title={lockInfo.lockReason ?? undefined}
+                            className="opacity-50 cursor-not-allowed"
                           >
-                            <Edit2 className="w-4 h-4 mr-2" />
-                            Chỉnh sửa
-                          </Link>
-                        </DropdownMenuItem>
+                            <Lock className="w-4 h-4 mr-2" />
+                            Chỉnh sửa (đã khóa)
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={`/question-groups/${group.groupCode || group.id}/edit`}
+                            >
+                              <Edit2 className="w-4 h-4 mr-2" />
+                              Chỉnh sửa
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
 
                         <DropdownMenuItem
-                          onClick={() => setGroupToDelete(group)}
-                          className="text-rose-600 focus:text-rose-600 cursor-pointer"
+                          disabled={lockInfo.isLocked}
+                          title={lockInfo.lockReason ?? undefined}
+                          onClick={() => {
+                            if (!lockInfo.isLocked) setGroupToDelete(group);
+                          }}
+                          className="text-rose-600 focus:text-rose-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Trash2 className="w-4 h-4 mr-2" />
                           Xóa nhóm

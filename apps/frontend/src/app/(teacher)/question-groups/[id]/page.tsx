@@ -5,17 +5,19 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  BookOpen,
   Edit2,
   Eye,
   FileQuestion,
   Loader2,
+  Lock,
 } from "lucide-react";
 import { CodeBadge } from "@/components/common/code-badge";
 import { Button } from "@/components/ui/button";
 import { PassageViewer } from "@/features/question-groups/components/passage-viewer";
 import { ChildQuestionsManager } from "@/features/question-groups/components/child-questions-manager";
 import { GroupToeicPreview } from "@/features/question-groups/components/group-toeic-preview";
+import { getQuestionGroupLockInfo } from "@/features/question-groups/utils/group-status";
+import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
 import { useQuestionGroup } from "@/hooks/use-question-groups";
 
 export default function QuestionGroupDetailPage() {
@@ -59,6 +61,7 @@ export default function QuestionGroupDetailPage() {
   }
 
   const childQuestions = group.questions || [];
+  const lockInfo = getQuestionGroupLockInfo(childQuestions);
 
   return (
     <div className="space-y-6">
@@ -78,6 +81,9 @@ export default function QuestionGroupDetailPage() {
               </h1>
               {group.groupCode && (
                 <CodeBadge code={group.groupCode} label="Mã nhóm" />
+              )}
+              {lockInfo.lockStatus && (
+                <QuestionStatusBadge status={lockInfo.lockStatus} />
               )}
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -115,14 +121,27 @@ export default function QuestionGroupDetailPage() {
             </button>
           </div>
 
-          <Button asChild variant="outline" className="rounded-xl">
-            <Link
-              href={`/question-groups/${group.groupCode || group.id}/edit`}
+          {lockInfo.isLocked ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              title={lockInfo.lockReason ?? undefined}
+              className="rounded-xl"
             >
-              <Edit2 className="w-4 h-4 mr-1.5" />
-              Sửa bài đọc
-            </Link>
-          </Button>
+              <Lock className="w-4 h-4 mr-1.5" />
+              Đã khóa chỉnh sửa
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="rounded-xl">
+              <Link
+                href={`/question-groups/${group.groupCode || group.id}/edit`}
+              >
+                <Edit2 className="w-4 h-4 mr-1.5" />
+                Sửa bài đọc
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -142,6 +161,8 @@ export default function QuestionGroupDetailPage() {
             <ChildQuestionsManager
               groupId={group.id}
               questions={childQuestions}
+              isGroupLocked={lockInfo.isLocked}
+              lockReason={lockInfo.lockReason}
             />
           </div>
         </div>
