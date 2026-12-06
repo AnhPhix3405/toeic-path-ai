@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Sparkles, LucideIcon } from "lucide-react";
 import { getNavSectionsForRole } from "@/config/navigation";
 import { useReviewQueue } from "@/hooks/use-question-reviews";
@@ -16,18 +17,30 @@ interface AppSidebarProps {
   onNavigate?: () => void;
 }
 
+function PendingReviewBadge() {
+  const { data } = useReviewQueue({ page: 1, limit: 1 });
+  const pendingCount = data?.total ?? 0;
+
+  if (pendingCount <= 0) {
+    return null;
+  }
+
+  return (
+    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase bg-warning text-warning-foreground">
+      {pendingCount > 99 ? "99+" : String(pendingCount)}
+    </span>
+  );
+}
+
 export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
   const sections = getNavSectionsForRole(role);
+  const queryClient = React.useContext(QueryClientContext);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const shouldFetchReviewCount =
-    isAuthenticated && (role === "teacher" || role === "admin");
-
-  const { data: reviewQueueSummary } = useReviewQueue(
-    { page: 1, limit: 1 },
-    { enabled: shouldFetchReviewCount }
-  );
-  const pendingReviewCount = reviewQueueSummary?.total ?? 0;
+  const canShowReviewBadge =
+    Boolean(queryClient) &&
+    isAuthenticated &&
+    (role === "teacher" || role === "admin");
 
   const roleTitle = {
     student: "Học viên",
@@ -78,14 +91,7 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                   pathname === item.href ||
                   (item.href !== "/" && pathname.startsWith(item.href));
                 const Icon: LucideIcon = item.icon;
-                const resolvedBadge =
-                  item.href === "/content-reviews"
-                    ? pendingReviewCount > 0
-                      ? pendingReviewCount > 99
-                        ? "99+"
-                        : String(pendingReviewCount)
-                      : undefined
-                    : item.badge;
+                const isReviewQueueItem = item.href === "/content-reviews";
 
                 return (
                   <Link
@@ -110,18 +116,22 @@ export function AppSidebar({ role, className, onNavigate }: AppSidebarProps) {
                       <span>{item.title}</span>
                     </div>
 
-                    {resolvedBadge && (
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-                          item.badgeVariant === "primary" && "bg-primary text-primary-foreground",
-                          item.badgeVariant === "warning" && "bg-warning text-warning-foreground",
-                          (!item.badgeVariant || item.badgeVariant === "default") &&
-                            "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {resolvedBadge}
-                      </span>
+                    {isReviewQueueItem ? (
+                      canShowReviewBadge ? <PendingReviewBadge /> : null
+                    ) : (
+                      item.badge && (
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            item.badgeVariant === "primary" && "bg-primary text-primary-foreground",
+                            item.badgeVariant === "warning" && "bg-warning text-warning-foreground",
+                            (!item.badgeVariant || item.badgeVariant === "default") &&
+                              "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      )
                     )}
                   </Link>
                 );

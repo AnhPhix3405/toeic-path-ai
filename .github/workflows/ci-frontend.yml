@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ci-frontend-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify-frontend:
@@ -86,3 +86,35 @@ jobs:
           NEXT_PUBLIC_API_URL: https://api.example.com/api/v1
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
         run: pnpm run build
+
+  deploy:
+    name: Deploy Frontend (Vercel)
+    needs: verify-frontend
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+          HOOK_MAIN: ${{ secrets.VERCEL_DEPLOY_HOOK_MAIN }}
+          HOOK_DEV: ${{ secrets.VERCEL_DEPLOY_HOOK_DEV }}
+        run: |
+          if [ "$TARGET_BRANCH" = "main" ]; then
+            DEPLOY_HOOK_URL="$HOOK_MAIN"
+            SECRET_NAME="VERCEL_DEPLOY_HOOK_MAIN"
+          else
+            DEPLOY_HOOK_URL="$HOOK_DEV"
+            SECRET_NAME="VERCEL_DEPLOY_HOOK_DEV"
+          fi
+
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Missing required GitHub secret: $SECRET_NAME"
+            exit 1
+          fi
+
+          echo "Triggering Vercel deploy for branch: $TARGET_BRANCH"
+          curl -fsS --max-time 30 --retry 2 --retry-delay 5 -X POST "$DEPLOY_HOOK_URL"
+          echo ""
+          echo "Vercel deploy hook accepted."
