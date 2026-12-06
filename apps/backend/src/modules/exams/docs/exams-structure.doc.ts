@@ -15,6 +15,7 @@ import {
 import { ApiAuthDoc } from '../../../common/decorators/swagger';
 import { ConfigureExamSectionsDto } from '../dto/request/configure-exam-sections.dto';
 import { AddExamQuestionsDto } from '../dto/request/add-exam-questions.dto';
+import { BulkRemoveExamQuestionsDto } from '../dto/request/bulk-remove-exam-questions.dto';
 import { ReorderExamQuestionsDto } from '../dto/request/reorder-exam-questions.dto';
 import { AutoGenerateExamDto } from '../dto/request/auto-generate-exam.dto';
 import { ExamStructureResponseDto } from '../dto/response/exam-structure-response.dto';
@@ -120,6 +121,27 @@ export function ApiRemoveQuestionDoc() {
     ApiOkResponse({ type: ExamStructureResponseDto }),
     ApiConflictResponse({ description: 'Xung đột phiên làm việc (ERR_CONCURRENCY_CONFLICT)' }),
     ApiNotFoundResponse({ description: 'Không tìm thấy câu hỏi hoặc đề thi' }),
+  );
+}
+
+export function ApiBulkRemoveQuestionsDoc() {
+  return applyDecorators(
+    ApiOperation({
+      summary:
+        'Gỡ bỏ hàng loạt câu hỏi đơn hoặc nguyên khối nhóm câu hỏi khỏi đề thi và dồn lại thứ tự (UC17)',
+      description:
+        'Xóa đồng thời nhiều câu hỏi trong 1 transaction duy nhất và tự động dồn lại thứ tự liên tục 1..N. Nếu câu hỏi thuộc nhóm, tự động xóa toàn bộ các câu hỏi con cùng nhóm.',
+    }),
+    ApiParam({ name: 'id', format: 'uuid', description: 'UUID của đề thi' }),
+    ApiBody({ type: BulkRemoveExamQuestionsDto }),
+    ApiOkResponse({ type: ExamStructureResponseDto }),
+    ApiBadRequestResponse({
+      description: 'Danh sách questionIds không hợp lệ hoặc đề thi không còn ở trạng thái Draft',
+    }),
+    ApiConflictResponse({ description: 'Xung đột phiên làm việc (ERR_CONCURRENCY_CONFLICT)' }),
+    ApiNotFoundResponse({
+      description: 'Không tìm thấy đề thi hoặc không có câu hỏi nào khớp trong đề',
+    }),
   );
 }
 

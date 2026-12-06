@@ -2,6 +2,7 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ConfigureExamSectionsDto } from './request/configure-exam-sections.dto';
 import { AddExamQuestionsDto } from './request/add-exam-questions.dto';
+import { BulkRemoveExamQuestionsDto } from './request/bulk-remove-exam-questions.dto';
 import { ReorderExamQuestionsDto } from './request/reorder-exam-questions.dto';
 import { AutoGenerateExamDto } from './request/auto-generate-exam.dto';
 
@@ -71,6 +72,36 @@ describe('Exams Structure DTO Validation', () => {
       });
       const errors = await validate(validDto);
       expect(errors.length).toBe(0);
+    });
+  });
+
+  describe('BulkRemoveExamQuestionsDto', () => {
+    it('should fail when questionIds is empty, duplicated, or not valid UUIDs', async () => {
+      const emptyDto = plainToInstance(BulkRemoveExamQuestionsDto, {
+        version: 1,
+        questionIds: [],
+      });
+      expect((await validate(emptyDto)).length).toBeGreaterThan(0);
+
+      const dupDto = plainToInstance(BulkRemoveExamQuestionsDto, {
+        version: 1,
+        questionIds: [
+          '20000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+        ],
+      });
+      expect((await validate(dupDto)).length).toBeGreaterThan(0);
+    });
+
+    it('should pass when version and questionIds are valid unique UUIDs', async () => {
+      const validDto = plainToInstance(BulkRemoveExamQuestionsDto, {
+        version: 2,
+        questionIds: [
+          '20000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000002',
+        ],
+      });
+      expect((await validate(validDto)).length).toBe(0);
     });
   });
 

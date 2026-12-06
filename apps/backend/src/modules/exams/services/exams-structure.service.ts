@@ -16,6 +16,7 @@ import { Question } from '../../questions/entities/question.entity';
 import { QuestionGroup } from '../../question-groups/entities/question-group.entity';
 import { ConfigureExamSectionsDto } from '../dto/request/configure-exam-sections.dto';
 import { AddExamQuestionsDto } from '../dto/request/add-exam-questions.dto';
+import { BulkRemoveExamQuestionsDto } from '../dto/request/bulk-remove-exam-questions.dto';
 import { ReorderExamQuestionsDto } from '../dto/request/reorder-exam-questions.dto';
 import { AutoGenerateExamDto } from '../dto/request/auto-generate-exam.dto';
 import {
@@ -240,7 +241,9 @@ export class ExamsStructureService {
           });
         }
 
-        for (const q of singleQuestions) {
+        const singleQuestionMap = new Map(singleQuestions.map((q) => [q.id, q]));
+        for (const qId of dto.questionIds!) {
+          const q = singleQuestionMap.get(qId)!;
           candidates.push({
             questionId: q.id,
             questionGroupId: null,
@@ -263,7 +266,9 @@ export class ExamsStructureService {
           });
         }
 
-        for (const group of groups) {
+        const groupMap = new Map(groups.map((g) => [g.id, g]));
+        for (const groupId of dto.questionGroupIds!) {
+          const group = groupMap.get(groupId)!;
           const sortedQuestions = [...(group.questions ?? [])].sort(
             (a, b) => (a.groupOrder ?? 0) - (b.groupOrder ?? 0),
           );
@@ -300,10 +305,11 @@ export class ExamsStructureService {
         }
       }
 
-      // 3. Kiểm tra trùng lặp trong đề thi
+      // 3. Kiểm tra trùng lặp trong đề thi & tải kèm thông tin Part để chèn đúng vị trí Part 1 -> Part 7
       const existingQuestions = await manager.find(ExamQuestion, {
         where: { examId: exam.id },
-        select: { questionId: true },
+        relations: { section: { part: true } },
+        order: { orderIndex: 'ASC' },
       });
       const existingSet = new Set(existingQuestions.map((e) => e.questionId));
       const candidateSet = new Set<string>();
@@ -318,16 +324,49 @@ export class ExamsStructureService {
         candidateSet.add(candidate.questionId);
       }
 
-      // 4. Xác định start orderIndex
-      const maxOrderResult = await manager
-        .createQueryBuilder(ExamQuestion, 'eq')
-        .where('eq.examId = :examId', { examId: exam.id })
-        .select('MAX(eq.orderIndex)', 'max')
-        .getRawOne<{ max: number | string | null }>();
-      const maxVal = maxOrderResult?.max;
-      const nextOrder = (maxVal ? Number(maxVal) : 0) + 1;
+      // 4. Chèn câu hỏi mới vào cuối Part mục tiêu và chuẩn hóa order_index 1..N theo Part 1 -> Part 7
+      // (tận dụng constraint uq_exam_question_order DEFERRABLE INITIALLY DEFERRED)
+      const targetPartNumber = section.part?.partNumber ?? Number.MAX_SAFE_INTEGER;
+      const sortedExisting = [...existingQuestions].sort((a, b) => {
+        const partA = a.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER;
+        const partB = b.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER;
+        if (partA !== partB) {
+          return partA - partB;
+        }
+        return a.orderIndex - b.orderIndex;
+      });
 
-      // 5. Lưu các ExamQuestion
+      const beforeSection = sortedExisting.filter(
+        (eq) => (eq.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER) <= targetPartNumber,
+      );
+      const afterSection = sortedExisting.filter(
+        (eq) => (eq.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER) > targetPartNumber,
+      );
+
+      for (let i = 0; i < beforeSection.length; i++) {
+        const targetOrder = i + 1;
+        if (beforeSection[i].orderIndex !== targetOrder) {
+          await manager.update(
+            ExamQuestion,
+            { id: beforeSection[i].id },
+            { orderIndex: targetOrder },
+          );
+        }
+      }
+
+      const startInsertOrder = beforeSection.length + 1;
+      for (let i = 0; i < afterSection.length; i++) {
+        const targetOrder = startInsertOrder + candidates.length + i;
+        if (afterSection[i].orderIndex !== targetOrder) {
+          await manager.update(
+            ExamQuestion,
+            { id: afterSection[i].id },
+            { orderIndex: targetOrder },
+          );
+        }
+      }
+
+      // 5. Lưu các ExamQuestion mới tại đúng vị trí của Part mục tiêu
       const newExamQuestions = candidates.map((candidate, idx) =>
         manager.create(ExamQuestion, {
           examId: exam.id,
@@ -335,7 +374,7 @@ export class ExamsStructureService {
           questionId: candidate.questionId,
           questionGroupId: candidate.questionGroupId,
           groupOrder: candidate.groupOrder,
-          orderIndex: nextOrder + idx,
+          orderIndex: startInsertOrder + idx,
         }),
       );
 
@@ -468,23 +507,95 @@ export class ExamsStructureService {
         await manager.delete(ExamQuestion, { id: target.id });
       }
 
-      // Dồn lại thứ tự order_index liên tục 1..N
-      const remaining = await manager.find(ExamQuestion, {
-        where: { examId: exam.id },
-        order: { orderIndex: 'ASC' },
-      });
-
-      for (let i = 0; i < remaining.length; i++) {
-        if (remaining[i].orderIndex !== i + 1) {
-          await manager.update(ExamQuestion, { id: remaining[i].id }, { orderIndex: i + 1 });
-        }
-      }
+      // Dồn lại thứ tự order_index liên tục 1..N theo thứ tự Part 1 -> Part 7
+      await this.resequenceExamQuestionsByPart(manager, exam.id);
 
       exam.version = exam.version + 1;
       await manager.save(Exam, exam);
 
       return this.getStructureInternal(exam.id, user, manager);
     });
+  }
+
+  /**
+   * Gỡ bỏ hàng loạt câu hỏi đơn lẻ và/hoặc nguyên khối nhóm câu hỏi kèm dồn lại thứ tự 1..N (UC17)
+   */
+  async bulkRemoveQuestions(
+    examId: string,
+    dto: BulkRemoveExamQuestionsDto,
+    user: AuthenticatedUser,
+  ): Promise<ExamStructureResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const exam = await this.verifyExamDraftAndAccess(manager, examId, user, dto.version);
+
+      const targets = await manager.find(ExamQuestion, {
+        where: { examId: exam.id, questionId: In(dto.questionIds) },
+      });
+
+      if (targets.length === 0) {
+        throw new NotFoundException('Không tìm thấy câu hỏi nào cần gỡ trong đề thi.');
+      }
+
+      const groupIdsToRemove = Array.from(
+        new Set(
+          targets
+            .map((t) => t.questionGroupId)
+            .filter((groupId): groupId is string => Boolean(groupId)),
+        ),
+      );
+      const singleExamQuestionIds = targets.filter((t) => !t.questionGroupId).map((t) => t.id);
+
+      if (groupIdsToRemove.length > 0) {
+        await manager.delete(ExamQuestion, {
+          examId: exam.id,
+          questionGroupId: In(groupIdsToRemove),
+        });
+      }
+
+      if (singleExamQuestionIds.length > 0) {
+        await manager.delete(ExamQuestion, {
+          id: In(singleExamQuestionIds),
+        });
+      }
+
+      // Dồn lại thứ tự order_index liên tục 1..N theo thứ tự Part 1 -> Part 7
+      await this.resequenceExamQuestionsByPart(manager, exam.id);
+
+      exam.version = exam.version + 1;
+      await manager.save(Exam, exam);
+
+      return this.getStructureInternal(exam.id, user, manager);
+    });
+  }
+
+  /**
+   * Chuẩn hóa thứ tự order_index liên tục 1..N theo đúng thứ tự Part 1 -> Part 7,
+   * giữ nguyên thứ tự tương đối của các câu hỏi trong cùng một Part.
+   */
+  private async resequenceExamQuestionsByPart(
+    manager: EntityManager,
+    examId: string,
+  ): Promise<void> {
+    const remaining = await manager.find(ExamQuestion, {
+      where: { examId },
+      relations: { section: { part: true } },
+      order: { orderIndex: 'ASC' },
+    });
+
+    remaining.sort((a, b) => {
+      const partA = a.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER;
+      const partB = b.section?.part?.partNumber ?? Number.MAX_SAFE_INTEGER;
+      if (partA !== partB) {
+        return partA - partB;
+      }
+      return a.orderIndex - b.orderIndex;
+    });
+
+    for (let i = 0; i < remaining.length; i++) {
+      if (remaining[i].orderIndex !== i + 1) {
+        await manager.update(ExamQuestion, { id: remaining[i].id }, { orderIndex: i + 1 });
+      }
+    }
   }
 
   /**

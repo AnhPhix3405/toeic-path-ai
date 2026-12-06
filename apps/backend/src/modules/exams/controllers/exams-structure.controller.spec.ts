@@ -8,6 +8,7 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 import { PolicyThrottlerGuard } from '../../../common/rate-limit/guards/policy-throttler.guard';
 import { ConfigureExamSectionsDto } from '../dto/request/configure-exam-sections.dto';
 import { AddExamQuestionsDto } from '../dto/request/add-exam-questions.dto';
+import { BulkRemoveExamQuestionsDto } from '../dto/request/bulk-remove-exam-questions.dto';
 import { ReorderExamQuestionsDto } from '../dto/request/reorder-exam-questions.dto';
 import { AutoGenerateExamDto } from '../dto/request/auto-generate-exam.dto';
 
@@ -39,6 +40,7 @@ describe('ExamsStructureController', () => {
       addQuestions: jest.fn().mockResolvedValue(mockStructureResponse),
       reorderQuestions: jest.fn().mockResolvedValue(mockStructureResponse),
       removeQuestion: jest.fn().mockResolvedValue(mockStructureResponse),
+      bulkRemoveQuestions: jest.fn().mockResolvedValue(mockStructureResponse),
       autoGenerate: jest.fn().mockResolvedValue(mockStructureResponse),
     };
 
@@ -108,6 +110,17 @@ describe('ExamsStructureController', () => {
     const res = await controller.removeQuestion('exam-01', 'q-1', 1, mockUser);
 
     expect(service.removeQuestion).toHaveBeenCalledWith('exam-01', 'q-1', 1, mockUser);
+    expect(res).toBe(mockStructureResponse);
+  });
+
+  it('should call service.bulkRemoveQuestions', async () => {
+    const dto: BulkRemoveExamQuestionsDto = {
+      version: 1,
+      questionIds: ['q-1', 'q-2'],
+    };
+    const res = await controller.bulkRemoveQuestions('exam-01', dto, mockUser);
+
+    expect(service.bulkRemoveQuestions).toHaveBeenCalledWith('exam-01', dto, mockUser);
     expect(res).toBe(mockStructureResponse);
   });
 

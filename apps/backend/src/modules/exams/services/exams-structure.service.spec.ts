@@ -62,6 +62,7 @@ describe('ExamsStructureService - Configure & Get Structure', () => {
       find: jest.fn(),
       create: jest.fn().mockImplementation((entityClass, plain) => plain),
       save: jest.fn().mockImplementation(async (entityClass, entity) => entity),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       delete: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
@@ -514,6 +515,152 @@ describe('ExamsStructureService - Configure & Get Structure', () => {
       expect(mockEntityManager.save).toHaveBeenCalled();
       expect(res.version).toBe(2);
     });
+
+    it('should insert newly added Part 1 questions at order 1..k and shift existing Part 2+ questions down', async () => {
+      const freshDraftExam = { ...draftExam, version: 5 };
+      const mockSectionPart2 = {
+        id: 'sec-02',
+        examId: 'exam-01',
+        partId: 'part-2',
+        part: sampleParts[1],
+        targetQuestionsCount: 25,
+      } as ExamSection;
+
+      (mockEntityManager.findOne as jest.Mock)
+        .mockResolvedValueOnce(freshDraftExam)
+        .mockResolvedValueOnce(mockSection)
+        .mockResolvedValueOnce({
+          ...freshDraftExam,
+          version: 6,
+          sections: [mockSection, mockSectionPart2],
+          questions: [],
+        });
+
+      (mockEntityManager.find as jest.Mock)
+        // Return singleQuestions in reverse order to also verify dto.questionIds order preservation
+        .mockResolvedValueOnce([
+          { id: 'q-p1-2', questionGroupId: null, status: 'published', partId: 'part-1' },
+          { id: 'q-p1-1', questionGroupId: null, status: 'published', partId: 'part-1' },
+        ])
+        // Existing questions belong to Part 2 starting at orderIndex 1, 2
+        .mockResolvedValueOnce([
+          {
+            id: 'eq-p2-1',
+            examId: 'exam-01',
+            examSectionId: 'sec-02',
+            questionId: 'q-p2-1',
+            orderIndex: 1,
+            section: mockSectionPart2,
+          },
+          {
+            id: 'eq-p2-2',
+            examId: 'exam-01',
+            examSectionId: 'sec-02',
+            questionId: 'q-p2-2',
+            orderIndex: 2,
+            section: mockSectionPart2,
+          },
+        ]);
+
+      await service.addQuestions(
+        'exam-01',
+        { version: 5, sectionId: 'sec-01', questionIds: ['q-p1-1', 'q-p1-2'] },
+        teacherUser,
+      );
+
+      // Existing Part 2 questions shifted from 1, 2 -> 3, 4
+      expect(mockEntityManager.update).toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-p2-1' },
+        { orderIndex: 3 },
+      );
+      expect(mockEntityManager.update).toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-p2-2' },
+        { orderIndex: 4 },
+      );
+
+      // Newly added Part 1 questions inserted at orderIndex 1, 2 in dto.questionIds order
+      expect(mockEntityManager.save).toHaveBeenCalledWith(
+        ExamQuestion,
+        expect.arrayContaining([
+          expect.objectContaining({ questionId: 'q-p1-1', orderIndex: 1 }),
+          expect.objectContaining({ questionId: 'q-p1-2', orderIndex: 2 }),
+        ]),
+      );
+    });
+
+    it('should insert newly added middle-part questions right after earlier parts and shift later parts', async () => {
+      const freshDraftExam = { ...draftExam, version: 2 };
+      const mockSectionPart2 = {
+        id: 'sec-02',
+        examId: 'exam-01',
+        partId: 'part-2',
+        part: sampleParts[1],
+        targetQuestionsCount: 25,
+      } as ExamSection;
+      const mockSectionPart5 = {
+        id: 'sec-05',
+        examId: 'exam-01',
+        partId: 'part-5',
+        part: sampleParts[4],
+        targetQuestionsCount: 30,
+      } as ExamSection;
+
+      (mockEntityManager.findOne as jest.Mock)
+        .mockResolvedValueOnce(freshDraftExam)
+        .mockResolvedValueOnce(mockSectionPart2)
+        .mockResolvedValueOnce({
+          ...freshDraftExam,
+          version: 3,
+          sections: [mockSection, mockSectionPart2, mockSectionPart5],
+          questions: [],
+        });
+
+      (mockEntityManager.find as jest.Mock)
+        .mockResolvedValueOnce([
+          { id: 'q-p2-new', questionGroupId: null, status: 'published', partId: 'part-2' },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'eq-p1-1',
+            examId: 'exam-01',
+            examSectionId: 'sec-01',
+            questionId: 'q-p1-1',
+            orderIndex: 1,
+            section: mockSection,
+          },
+          {
+            id: 'eq-p5-1',
+            examId: 'exam-01',
+            examSectionId: 'sec-05',
+            questionId: 'q-p5-1',
+            orderIndex: 2,
+            section: mockSectionPart5,
+          },
+        ]);
+
+      await service.addQuestions(
+        'exam-01',
+        { version: 2, sectionId: 'sec-02', questionIds: ['q-p2-new'] },
+        teacherUser,
+      );
+
+      // Part 1 stays at 1 (no update needed), Part 5 shifts 2 -> 3, new Part 2 gets 2
+      expect(mockEntityManager.update).not.toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-p1-1' },
+        expect.anything(),
+      );
+      expect(mockEntityManager.update).toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-p5-1' },
+        { orderIndex: 3 },
+      );
+      expect(mockEntityManager.save).toHaveBeenCalledWith(ExamQuestion, [
+        expect.objectContaining({ questionId: 'q-p2-new', orderIndex: 2 }),
+      ]);
+    });
   });
 
   describe('reorderQuestions', () => {
@@ -588,6 +735,100 @@ describe('ExamsStructureService - Configure & Get Structure', () => {
       await expect(
         service.removeQuestion('exam-01', 'q-not-in-exam', 1, teacherUser),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('bulkRemoveQuestions', () => {
+    const makeDraftExam = () =>
+      ({
+        id: 'exam-01',
+        title: 'Draft Exam',
+        type: ExamType.FULL_TEST,
+        createdBy: teacherUser.id,
+        isDeleted: false,
+        status: ExamStatus.DRAFT,
+        version: 3,
+      }) as Exam;
+
+    it('should throw NotFoundException if none of questionIds exist in exam', async () => {
+      (mockEntityManager.findOne as jest.Mock).mockResolvedValueOnce(makeDraftExam());
+      (mockEntityManager.find as jest.Mock).mockResolvedValueOnce([]);
+
+      await expect(
+        service.bulkRemoveQuestions(
+          'exam-01',
+          { version: 3, questionIds: ['q-missing'] },
+          teacherUser,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should remove both single questions and entire groups atomically, repack orderIndex, and increment version once', async () => {
+      const draftExam = makeDraftExam();
+      (mockEntityManager.findOne as jest.Mock)
+        .mockResolvedValueOnce(draftExam)
+        .mockResolvedValueOnce({
+          ...draftExam,
+          version: 4,
+          sections: [],
+          questions: [],
+        });
+
+      (mockEntityManager.find as jest.Mock)
+        // targets matching dto.questionIds
+        .mockResolvedValueOnce([
+          {
+            id: 'eq-1',
+            examId: 'exam-01',
+            questionId: 'q-1',
+            questionGroupId: null,
+            orderIndex: 1,
+          },
+          {
+            id: 'eq-2',
+            examId: 'exam-01',
+            questionId: 'q-2',
+            questionGroupId: 'grp-1',
+            orderIndex: 2,
+          },
+        ])
+        // remaining after delete
+        .mockResolvedValueOnce([
+          {
+            id: 'eq-5',
+            examId: 'exam-01',
+            questionId: 'q-5',
+            questionGroupId: null,
+            orderIndex: 5,
+          },
+          {
+            id: 'eq-6',
+            examId: 'exam-01',
+            questionId: 'q-6',
+            questionGroupId: null,
+            orderIndex: 6,
+          },
+        ]);
+
+      const res = await service.bulkRemoveQuestions(
+        'exam-01',
+        { version: 3, questionIds: ['q-1', 'q-2'] },
+        teacherUser,
+      );
+
+      expect(mockEntityManager.delete).toHaveBeenCalledTimes(2);
+      expect(mockEntityManager.update).toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-5' },
+        { orderIndex: 1 },
+      );
+      expect(mockEntityManager.update).toHaveBeenCalledWith(
+        ExamQuestion,
+        { id: 'eq-6' },
+        { orderIndex: 2 },
+      );
+      expect(draftExam.version).toBe(4);
+      expect(res.version).toBe(4);
     });
   });
 
