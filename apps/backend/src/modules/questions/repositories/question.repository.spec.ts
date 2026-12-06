@@ -9,7 +9,9 @@ describe('QuestionRepository', () => {
   let repository: QuestionRepository;
   let qb: {
     select: jest.Mock;
+    where: jest.Mock;
     orderBy: jest.Mock;
+    addOrderBy: jest.Mock;
     andWhere: jest.Mock;
     skip: jest.Mock;
     take: jest.Mock;
@@ -24,6 +26,7 @@ describe('QuestionRepository', () => {
       select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       skip: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
@@ -73,6 +76,20 @@ describe('QuestionRepository', () => {
     // Result should strictly preserve Pass 1 order [q1, q2]
     expect(result.questions).toEqual([q1, q2]);
     expect(result.total).toBe(2);
+  });
+
+  it('orders by questionCode ASC when sortBy=questionCode and sortOrder=ASC', async () => {
+    qb.getManyAndCount.mockResolvedValue([[], 0]);
+
+    await repository.findPaginated({
+      page: 1,
+      limit: 20,
+      sortBy: 'questionCode',
+      sortOrder: 'ASC',
+    });
+
+    expect(qb.orderBy).toHaveBeenCalledWith('q.questionCode', 'ASC');
+    expect(qb.addOrderBy).toHaveBeenCalledWith('q.createdAt', 'ASC');
   });
 
   it('escapes search wildcards (% and _) in Pass 1 and searches content or explanation', async () => {

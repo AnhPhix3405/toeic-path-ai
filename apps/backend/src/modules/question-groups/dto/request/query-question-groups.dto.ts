@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayUnique, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { ArrayUnique, IsEnum, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import { QuestionStatus } from '../../../questions/enums/question-status.enum';
 
 function TransformStringArray({ value }: { value: unknown }): string[] | undefined {
@@ -51,4 +51,25 @@ export class QueryQuestionGroupsDto {
   @IsString({ each: true })
   @ArrayUnique()
   codes?: string[];
+
+  @ApiPropertyOptional({
+    enum: ['createdAt', 'groupCode'],
+    default: 'createdAt',
+    description: 'Sort field for question groups',
+  })
+  @IsOptional()
+  @IsIn(['createdAt', 'groupCode'])
+  sortBy?: 'createdAt' | 'groupCode';
+
+  @ApiPropertyOptional({
+    enum: ['ASC', 'DESC'],
+    default: 'DESC',
+    description: 'Sort direction (ASC or DESC)',
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsOptional()
+  @IsIn(['ASC', 'DESC'])
+  sortOrder?: 'ASC' | 'DESC';
 }

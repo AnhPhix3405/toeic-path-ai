@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -102,4 +103,25 @@ export class QueryQuestionsDto {
   @Min(1)
   @Max(50)
   limit: number = 20;
+
+  @ApiPropertyOptional({
+    enum: ['createdAt', 'questionCode'],
+    default: 'createdAt',
+    description: 'Trường sắp xếp danh sách câu hỏi',
+  })
+  @IsOptional()
+  @IsIn(['createdAt', 'questionCode'])
+  sortBy?: 'createdAt' | 'questionCode';
+
+  @ApiPropertyOptional({
+    enum: ['ASC', 'DESC'],
+    default: 'DESC',
+    description: 'Chiều sắp xếp (ASC hoặc DESC)',
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsOptional()
+  @IsIn(['ASC', 'DESC'])
+  sortOrder?: 'ASC' | 'DESC';
 }

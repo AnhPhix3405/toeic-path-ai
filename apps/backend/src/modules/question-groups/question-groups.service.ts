@@ -32,12 +32,19 @@ export class QuestionGroupsService {
   }
 
   async findAll(query?: QueryQuestionGroupsDto): Promise<QuestionGroupResponseDto[]> {
+    const sortOrder: 'ASC' | 'DESC' = query?.sortOrder === 'ASC' ? 'ASC' : 'DESC';
     const qb = this.questionGroupsRepository
       .createQueryBuilder('questionGroup')
       .leftJoinAndSelect('questionGroup.questions', 'question')
-      .leftJoinAndSelect('question.part', 'part')
-      .orderBy('questionGroup.createdAt', 'DESC')
-      .addOrderBy('question.groupOrder', 'ASC');
+      .leftJoinAndSelect('question.part', 'part');
+
+    if (query?.sortBy === 'groupCode') {
+      qb.orderBy('questionGroup.groupCode', sortOrder)
+        .addOrderBy('questionGroup.createdAt', sortOrder)
+        .addOrderBy('question.groupOrder', 'ASC');
+    } else {
+      qb.orderBy('questionGroup.createdAt', sortOrder).addOrderBy('question.groupOrder', 'ASC');
+    }
 
     if (query?.search) {
       const sanitized = query.search.replace(/[%_\\]/g, '\\$&');
