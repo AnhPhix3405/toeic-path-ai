@@ -136,6 +136,15 @@ describe("examsService (15 endpoints contract #222) & Exam Validators (#1009)", 
       params: { version: 3 },
     });
 
+    await examsService.bulkRemoveQuestions("ex-1", {
+      version: 4,
+      questionIds: ["q-1", "q-2"],
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/exams/ex-1/questions/bulk-remove", {
+      version: 4,
+      questionIds: ["q-1", "q-2"],
+    });
+
     await examsService.autoGenerate("ex-1", { version: 3 });
     expect(apiClient.post).toHaveBeenCalledWith("/exams/ex-1/auto-generate", {
       version: 3,

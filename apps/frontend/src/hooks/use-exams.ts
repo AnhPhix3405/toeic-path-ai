@@ -4,6 +4,7 @@ import { examsService } from "@/services/exams.service";
 import {
   AddExamQuestionsDto,
   AutoGenerateExamDto,
+  BulkRemoveExamQuestionsDto,
   ChangeExamStatusDto,
   ConfigureExamSectionsDto,
   CreateExamDto,
@@ -199,6 +200,33 @@ export function useRemoveExamQuestion() {
         err && typeof err === "object" && "message" in err
           ? String((err as { message: unknown }).message)
           : "Không thể gỡ câu hỏi khỏi đề thi";
+      toast.error(msg);
+    },
+  });
+}
+
+export function useBulkRemoveExamQuestions() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      dto,
+    }: {
+      id: string;
+      dto: BulkRemoveExamQuestionsDto;
+    }) => examsService.bulkRemoveQuestions(id, dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exam-structure"] });
+      queryClient.invalidateQueries({ queryKey: ["exam-manage-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["manage-exams"] });
+      toast.success("Đã gỡ hàng loạt câu hỏi khỏi đề thi");
+    },
+    onError: (err: unknown) => {
+      const msg =
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message: unknown }).message)
+          : "Không thể gỡ hàng loạt câu hỏi khỏi đề thi";
       toast.error(msg);
     },
   });

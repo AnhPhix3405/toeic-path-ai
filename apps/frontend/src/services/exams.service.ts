@@ -4,6 +4,7 @@ import type { PresignedUrlResult } from "@/types/media";
 import {
   AddExamQuestionsDto,
   AutoGenerateExamDto,
+  BulkRemoveExamQuestionsDto,
   ChangeExamStatusDto,
   ConfigureExamSectionsDto,
   CreateExamDto,
@@ -189,6 +190,20 @@ export const examsService = {
       {
         params: { version },
       }
+    );
+    return unwrapResponse<ExamStructure>(response);
+  },
+
+  /**
+   * 9b. POST /api/v1/exams/:id/questions/bulk-remove (UC17)
+   */
+  async bulkRemoveQuestions(
+    id: string,
+    dto: BulkRemoveExamQuestionsDto
+  ): Promise<ExamStructure> {
+    const response = await apiClient.post<ExamStructure>(
+      `/exams/${id}/questions/bulk-remove`,
+      dto
     );
     return unwrapResponse<ExamStructure>(response);
   },

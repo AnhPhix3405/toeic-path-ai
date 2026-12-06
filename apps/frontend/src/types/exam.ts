@@ -201,6 +201,11 @@ export interface ReorderExamQuestionsDto {
   items: ReorderItemInput[];
 }
 
+export interface BulkRemoveExamQuestionsDto {
+  version: number;
+  questionIds: string[];
+}
+
 export interface PartGenerationCriteriaInput {
   partNumber: number;
   targetQuestionsCount?: number;

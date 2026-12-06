@@ -31,6 +31,7 @@ import {
   useQuestionHistories,
   useQuestionReviewLogs,
 } from "@/hooks/use-question-reviews";
+import { logCsrApiCall } from "@/lib/csr-logger";
 
 const optionLabels = ["A", "B", "C", "D", "E", "F"];
 
@@ -43,21 +44,243 @@ export default function QuestionDetailPage() {
       ? params.id[0]
       : null;
 
+  const questionQuery = useQuestion(questionId);
   const {
     data: question,
     isLoading,
     isPending,
     error,
     refetch,
-  } = useQuestion(questionId);
+  } = questionQuery;
 
   const canonicalQuestionId = question?.id ?? null;
-  const { data: mediaItems = [], isLoading: isMediaLoading } =
-    useQuestionMedia(canonicalQuestionId);
-  const { data: reviewLogs, isLoading: isLogsLoading } =
-    useQuestionReviewLogs(canonicalQuestionId);
-  const { data: histories, isLoading: isHistoriesLoading } =
-    useQuestionHistories(canonicalQuestionId);
+  const mediaQuery = useQuestionMedia(canonicalQuestionId);
+  const { data: mediaItems = [], isLoading: isMediaLoading } = mediaQuery;
+
+  const reviewLogsQuery = useQuestionReviewLogs(canonicalQuestionId);
+  const { data: reviewLogs, isLoading: isLogsLoading } = reviewLogsQuery;
+
+  const historiesQuery = useQuestionHistories(canonicalQuestionId);
+  const { data: histories, isLoading: isHistoriesLoading } = historiesQuery;
+
+  // CSR API call logging for /questions/[id]
+  const questionFetchStartRef = React.useRef<number | null>(null);
+  const mediaFetchStartRef = React.useRef<number | null>(null);
+  const logsFetchStartRef = React.useRef<number | null>(null);
+  const historiesFetchStartRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    if (!questionId) return;
+    const endpoint = `/questions/${questionId}`;
+    if (questionQuery.fetchStatus === "fetching") {
+      questionFetchStartRef.current = performance.now();
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "START",
+        meta: { questionId },
+      });
+    } else if (questionQuery.status === "success" && questionQuery.data) {
+      const durationMs =
+        questionFetchStartRef.current !== null
+          ? performance.now() - questionFetchStartRef.current
+          : undefined;
+      questionFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: durationMs !== undefined ? "SUCCESS" : "CACHE",
+        durationMs,
+        meta: {
+          id: questionQuery.data.id,
+          questionCode: questionQuery.data.questionCode,
+          status: questionQuery.data.status,
+          partNumber: questionQuery.data.part?.partNumber ?? null,
+          optionsCount: questionQuery.data.options?.length ?? 0,
+        },
+      });
+    } else if (questionQuery.status === "error" && questionQuery.error) {
+      const durationMs =
+        questionFetchStartRef.current !== null
+          ? performance.now() - questionFetchStartRef.current
+          : undefined;
+      questionFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "ERROR",
+        durationMs,
+        error: questionQuery.error,
+      });
+    }
+  }, [
+    questionId,
+    questionQuery.fetchStatus,
+    questionQuery.status,
+    questionQuery.dataUpdatedAt,
+    questionQuery.data,
+    questionQuery.error,
+  ]);
+
+  React.useEffect(() => {
+    if (!canonicalQuestionId) return;
+    const endpoint = `/media/question/${canonicalQuestionId}`;
+    if (mediaQuery.fetchStatus === "fetching") {
+      mediaFetchStartRef.current = performance.now();
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "START",
+        meta: { canonicalQuestionId },
+      });
+    } else if (mediaQuery.status === "success") {
+      const durationMs =
+        mediaFetchStartRef.current !== null
+          ? performance.now() - mediaFetchStartRef.current
+          : undefined;
+      mediaFetchStartRef.current = null;
+      const items = mediaQuery.data ?? [];
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: durationMs !== undefined ? "SUCCESS" : "CACHE",
+        durationMs,
+        meta: {
+          count: items.length,
+          items: items.map((m) => ({
+            id: m.id,
+            resourceType: m.resourceType,
+            fileName: m.fileName,
+            fileUrl: m.fileUrl,
+          })),
+        },
+      });
+    } else if (mediaQuery.status === "error" && mediaQuery.error) {
+      const durationMs =
+        mediaFetchStartRef.current !== null
+          ? performance.now() - mediaFetchStartRef.current
+          : undefined;
+      mediaFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "ERROR",
+        durationMs,
+        error: mediaQuery.error,
+      });
+    }
+  }, [
+    canonicalQuestionId,
+    mediaQuery.fetchStatus,
+    mediaQuery.status,
+    mediaQuery.dataUpdatedAt,
+    mediaQuery.data,
+    mediaQuery.error,
+  ]);
+
+  React.useEffect(() => {
+    if (!canonicalQuestionId) return;
+    const endpoint = `/question-reviews/${canonicalQuestionId}/logs`;
+    if (reviewLogsQuery.fetchStatus === "fetching") {
+      logsFetchStartRef.current = performance.now();
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "START",
+      });
+    } else if (reviewLogsQuery.status === "success") {
+      const durationMs =
+        logsFetchStartRef.current !== null
+          ? performance.now() - logsFetchStartRef.current
+          : undefined;
+      logsFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: durationMs !== undefined ? "SUCCESS" : "CACHE",
+        durationMs,
+        meta: { count: reviewLogs?.length ?? 0 },
+      });
+    } else if (reviewLogsQuery.status === "error" && reviewLogsQuery.error) {
+      const durationMs =
+        logsFetchStartRef.current !== null
+          ? performance.now() - logsFetchStartRef.current
+          : undefined;
+      logsFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "ERROR",
+        durationMs,
+        error: reviewLogsQuery.error,
+      });
+    }
+  }, [
+    canonicalQuestionId,
+    reviewLogsQuery.fetchStatus,
+    reviewLogsQuery.status,
+    reviewLogsQuery.dataUpdatedAt,
+    reviewLogs,
+    reviewLogsQuery.error,
+  ]);
+
+  React.useEffect(() => {
+    if (!canonicalQuestionId) return;
+    const endpoint = `/question-reviews/${canonicalQuestionId}/histories`;
+    if (historiesQuery.fetchStatus === "fetching") {
+      historiesFetchStartRef.current = performance.now();
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "START",
+      });
+    } else if (historiesQuery.status === "success") {
+      const durationMs =
+        historiesFetchStartRef.current !== null
+          ? performance.now() - historiesFetchStartRef.current
+          : undefined;
+      historiesFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: durationMs !== undefined ? "SUCCESS" : "CACHE",
+        durationMs,
+        meta: { count: histories?.length ?? 0 },
+      });
+    } else if (historiesQuery.status === "error" && historiesQuery.error) {
+      const durationMs =
+        historiesFetchStartRef.current !== null
+          ? performance.now() - historiesFetchStartRef.current
+          : undefined;
+      historiesFetchStartRef.current = null;
+      logCsrApiCall({
+        scope: "QuestionDetailPage",
+        method: "GET",
+        endpoint,
+        phase: "ERROR",
+        durationMs,
+        error: historiesQuery.error,
+      });
+    }
+  }, [
+    canonicalQuestionId,
+    historiesQuery.fetchStatus,
+    historiesQuery.status,
+    historiesQuery.dataUpdatedAt,
+    histories,
+    historiesQuery.error,
+  ]);
 
   if (!questionId || isLoading || isPending) {
     return (

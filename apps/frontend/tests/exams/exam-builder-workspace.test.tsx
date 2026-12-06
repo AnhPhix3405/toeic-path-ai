@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ExamSectionsConfigurator } from "@/features/exams/components/builder/exam-sections-configurator";
 import { ExamQuestionPickerModal } from "@/features/exams/components/builder/exam-question-picker-modal";
@@ -305,5 +305,164 @@ describe("Exam Structure Builder UI (UC17, Approved Open Question 2, Review Focu
       { questionId: "q-32", orderIndex: 5 },
       { questionId: "q-33", orderIndex: 6 },
     ]);
+  });
+
+  it("supports selecting multiple single questions or groups in Draft mode and confirming bulk removal", async () => {
+    const onBulkRemoveQuestions = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <ExamStructureWorkspace
+        structure={{
+          id: "ex-demo",
+          title: "ETS TOEIC DEMO",
+          slug: "ets-toeic-demo",
+          type: "full_test",
+          status: "draft",
+          version: 4,
+          totalQuestions: 6,
+          sections: [
+            {
+              id: "sec-p1",
+              examId: "ex-demo",
+              partId: "part-1",
+              partNumber: 1,
+              partName: "Photographs",
+              targetQuestionsCount: 6,
+              targetDurationMinutes: null,
+              actualQuestionsCount: 2,
+            },
+            {
+              id: "sec-p3",
+              examId: "ex-demo",
+              partId: "part-3",
+              partNumber: 3,
+              partName: "Conversations",
+              targetQuestionsCount: 39,
+              targetDurationMinutes: null,
+              actualQuestionsCount: 4,
+            },
+          ],
+          questions: [
+            {
+              id: "eq-1",
+              examId: "ex-demo",
+              examSectionId: "sec-p1",
+              questionId: "11111111-1111-4111-8111-111111111111",
+              questionCode: "Q-00001",
+              orderIndex: 1,
+              questionGroupId: null,
+              groupOrder: null,
+              partNumber: 1,
+              difficulty: "medium",
+              content: null,
+            },
+            {
+              id: "eq-2",
+              examId: "ex-demo",
+              examSectionId: "sec-p1",
+              questionId: "22222222-2222-4222-8222-222222222222",
+              questionCode: "Q-00002",
+              orderIndex: 2,
+              questionGroupId: null,
+              groupOrder: null,
+              partNumber: 1,
+              difficulty: "easy",
+              content: null,
+            },
+            {
+              id: "eq-3",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-32",
+              questionCode: "Q-00032",
+              orderIndex: 3,
+              questionGroupId: "grp-a",
+              groupCode: "QG-00001",
+              groupTitle: "Conversation A",
+              groupOrder: 1,
+              partNumber: 3,
+              difficulty: "medium",
+              content: "Where are the speakers?",
+            },
+            {
+              id: "eq-4",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-33",
+              questionCode: "Q-00033",
+              orderIndex: 4,
+              questionGroupId: "grp-a",
+              groupCode: "QG-00001",
+              groupTitle: "Conversation A",
+              groupOrder: 2,
+              partNumber: 3,
+              difficulty: "medium",
+              content: "What does the man suggest?",
+            },
+            {
+              id: "eq-5",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-34",
+              questionCode: "Q-00034",
+              orderIndex: 5,
+              questionGroupId: "grp-b",
+              groupCode: "QG-00002",
+              groupTitle: "Conversation B",
+              groupOrder: 1,
+              partNumber: 3,
+              difficulty: "hard",
+              content: "Why is the woman calling?",
+            },
+            {
+              id: "eq-6",
+              examId: "ex-demo",
+              examSectionId: "sec-p3",
+              questionId: "q-35",
+              questionCode: "Q-00035",
+              orderIndex: 6,
+              questionGroupId: "grp-b",
+              groupCode: "QG-00002",
+              groupTitle: "Conversation B",
+              groupOrder: 2,
+              partNumber: 3,
+              difficulty: "hard",
+              content: "What will happen next?",
+            },
+          ],
+        }}
+        onOpenQuestionPicker={vi.fn()}
+        onOpenAutoGenerate={vi.fn()}
+        onReorderQuestions={vi.fn()}
+        onRemoveQuestion={vi.fn()}
+        onBulkRemoveQuestions={onBulkRemoveQuestions}
+      />
+    );
+
+    // Select all in Part 1 (2 single questions)
+    fireEvent.click(screen.getByRole("checkbox", { name: /Chọn tất cả Part 1/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gỡ đã chọn \(2 câu\)/i }));
+
+    // Confirm dialog opens and invokes onBulkRemoveQuestions with both questionIds
+    fireEvent.click(screen.getByRole("button", { name: /Xác nhận gỡ \(2 câu\)/i }));
+    await waitFor(() => {
+      expect(onBulkRemoveQuestions).toHaveBeenCalledWith([
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+      ]);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    // Switch to Part 3 and select all groups (2 groups -> 4 questions, 2 representative questionIds)
+    onBulkRemoveQuestions.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /Part 3/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Chọn tất cả Part 3/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gỡ đã chọn \(4 câu\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Xác nhận gỡ \(4 câu\)/i }));
+
+    await waitFor(() => {
+      expect(onBulkRemoveQuestions).toHaveBeenCalledWith(["q-32", "q-34"]);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 });

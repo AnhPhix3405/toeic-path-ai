@@ -21,6 +21,7 @@ import {
   useAddExamQuestions,
   useArchiveExam,
   useAutoGenerateExam,
+  useBulkRemoveExamQuestions,
   useCloseExam,
   useConfigureExamSections,
   useExamStructure,
@@ -57,6 +58,7 @@ export default function ExamBuilderPage() {
   const addQuestionsMutation = useAddExamQuestions();
   const reorderMutation = useReorderExamQuestions();
   const removeQuestionMutation = useRemoveExamQuestion();
+  const bulkRemoveQuestionsMutation = useBulkRemoveExamQuestions();
   const autoGenerateMutation = useAutoGenerateExam();
 
   const publishMutation = usePublishExam();
@@ -168,6 +170,7 @@ export default function ExamBuilderPage() {
     addQuestionsMutation.isPending ||
     reorderMutation.isPending ||
     removeQuestionMutation.isPending ||
+    bulkRemoveQuestionsMutation.isPending ||
     autoGenerateMutation.isPending ||
     publishMutation.isPending ||
     unpublishMutation.isPending ||
@@ -331,6 +334,19 @@ export default function ExamBuilderPage() {
               id: structure.id,
               questionId,
               version: structure.version,
+            });
+          } catch (err: unknown) {
+            handleApiError(err);
+          }
+        }}
+        onBulkRemoveQuestions={async (questionIds) => {
+          try {
+            await bulkRemoveQuestionsMutation.mutateAsync({
+              id: structure.id,
+              dto: {
+                version: structure.version,
+                questionIds,
+              },
             });
           } catch (err: unknown) {
             handleApiError(err);

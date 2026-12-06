@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -11,12 +12,21 @@ import {
   ExternalLink,
   FileQuestion,
   Layers,
+  Loader2,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { QuestionDifficultyBadge } from "@/features/questions/components/question-difficulty-badge";
 import {
   ExamQuestionItem,
@@ -119,6 +129,7 @@ export interface ExamStructureWorkspaceProps {
   onOpenAutoGenerate: () => void;
   onReorderQuestions: (items: ReorderItemInput[]) => Promise<void> | void;
   onRemoveQuestion: (questionId: string) => Promise<void> | void;
+  onBulkRemoveQuestions?: (questionIds: string[]) => Promise<void> | void;
 }
 
 export function ExamStructureWorkspace({
@@ -128,8 +139,10 @@ export function ExamStructureWorkspace({
   onOpenAutoGenerate,
   onReorderQuestions,
   onRemoveQuestion,
+  onBulkRemoveQuestions,
 }: ExamStructureWorkspaceProps) {
   const isDraft = structure.status === "draft";
+  const canBulkRemove = isDraft && Boolean(onBulkRemoveQuestions);
   const sections = useMemo(
     () =>
       [...(structure.sections || [])].sort(
@@ -141,6 +154,8 @@ export function ExamStructureWorkspace({
   const [activeSectionId, setActiveSectionId] = useState<string | null>(
     sections[0]?.id || null
   );
+  const [selectedRepIds, setSelectedRepIds] = useState<string[]>([]);
+  const [isBulkConfirmOpen, setIsBulkConfirmOpen] = useState(false);
 
   const effectiveSection = useMemo(
     () =>
@@ -205,6 +220,68 @@ export function ExamStructureWorkspace({
     () => displayBlocks.filter((b) => b.kind === "group").length,
     [displayBlocks]
   );
+
+  const getBlockRepId = (block: SectionDisplayBlock): string =>
+    block.kind === "group" ? block.items[0].questionId : block.item.questionId;
+
+  const selectedRepIdSet = useMemo(
+    () => new Set(selectedRepIds),
+    [selectedRepIds]
+  );
+
+  const activeSelectedBlocks = useMemo(
+    () =>
+      displayBlocks.filter((block) =>
+        selectedRepIdSet.has(
+          block.kind === "group"
+            ? block.items[0].questionId
+            : block.item.questionId
+        )
+      ),
+    [displayBlocks, selectedRepIdSet]
+  );
+
+  const selectedQuestionCount = useMemo(
+    () =>
+      activeSelectedBlocks.reduce(
+        (sum, block) => sum + (block.kind === "group" ? block.items.length : 1),
+        0
+      ),
+    [activeSelectedBlocks]
+  );
+
+  const selectedGroupCount = useMemo(
+    () => activeSelectedBlocks.filter((block) => block.kind === "group").length,
+    [activeSelectedBlocks]
+  );
+
+  const allInSectionSelected =
+    displayBlocks.length > 0 &&
+    activeSelectedBlocks.length === displayBlocks.length;
+
+  const handleToggleBlockSelection = (repId: string) => {
+    setSelectedRepIds((prev) =>
+      prev.includes(repId)
+        ? prev.filter((id) => id !== repId)
+        : [...prev, repId]
+    );
+  };
+
+  const handleToggleSelectAllInSection = () => {
+    if (allInSectionSelected) {
+      setSelectedRepIds([]);
+    } else {
+      setSelectedRepIds(displayBlocks.map(getBlockRepId));
+    }
+  };
+
+  const handleConfirmBulkRemove = async () => {
+    if (!onBulkRemoveQuestions || activeSelectedBlocks.length === 0) return;
+    const questionIds = activeSelectedBlocks.map(getBlockRepId);
+    await onBulkRemoveQuestions(questionIds);
+    setSelectedRepIds([]);
+    setIsBulkConfirmOpen(false);
+  };
 
   const handleMove = async (
     item: ExamQuestionItem,
@@ -288,7 +365,10 @@ export function ExamStructureWorkspace({
               <button
                 key={sec.id}
                 type="button"
-                onClick={() => setActiveSectionId(sec.id)}
+                onClick={() => {
+                  setActiveSectionId(sec.id);
+                  setSelectedRepIds([]);
+                }}
                 className={`px-3.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   isActive
                     ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
@@ -368,9 +448,71 @@ export function ExamStructureWorkspace({
             </div>
           ) : (
             <div className="space-y-3">
+              {/* Bulk Selection Toolbar (Draft only) */}
+              {canBulkRemove && (
+                <div
+                  data-testid="exam-bulk-remove-toolbar"
+                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={allInSectionSelected}
+                      disabled={isMutating}
+                      onChange={handleToggleSelectAllInSection}
+                      aria-label={`Chọn tất cả Part ${effectiveSection.partNumber}`}
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                    <span>
+                      Chọn tất cả Part {effectiveSection.partNumber} (
+                      {groupBlockCount > 0
+                        ? `${displayBlocks.length} nhóm • ${sectionQuestions.length} câu`
+                        : `${displayBlocks.length} câu`}
+                      )
+                    </span>
+                  </label>
+
+                  {activeSelectedBlocks.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 px-2.5 py-1 rounded-lg">
+                        Đã chọn{" "}
+                        {selectedGroupCount > 0
+                          ? `${selectedGroupCount} nhóm (${selectedQuestionCount} câu)`
+                          : `${selectedQuestionCount} câu`}
+                      </span>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isMutating}
+                        onClick={() => setSelectedRepIds([])}
+                        className="h-8 px-2.5 rounded-lg text-xs cursor-pointer"
+                      >
+                        Bỏ chọn
+                      </Button>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isMutating}
+                        onClick={() => setIsBulkConfirmOpen(true)}
+                        className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                        Gỡ đã chọn ({selectedQuestionCount} câu)
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {displayBlocks.map((block, blockIdx) => {
                 if (block.kind === "group") {
                   const firstItem = block.items[0];
+                  const isBlockSelected = selectedRepIdSet.has(
+                    firstItem.questionId
+                  );
                   const groupCodeDisplay =
                     block.groupCode || block.groupId.slice(0, 8);
                   const groupHref = `/question-groups/${
@@ -385,11 +527,27 @@ export function ExamStructureWorkspace({
                     <div
                       key={block.key}
                       data-testid={`exam-group-block-${block.groupId}`}
-                      className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs"
+                      className={`rounded-xl border bg-white dark:bg-slate-900 overflow-hidden shadow-2xs transition-colors ${
+                        isBlockSelected
+                          ? "border-rose-400 dark:border-rose-700 ring-2 ring-rose-200/70 dark:ring-rose-900/40"
+                          : "border-indigo-200/80 dark:border-indigo-900/60"
+                      }`}
                     >
                       {/* Group Header */}
                       <div className="px-4 py-3 bg-indigo-50/60 dark:bg-indigo-950/30 border-b border-indigo-100 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          {canBulkRemove && (
+                            <input
+                              type="checkbox"
+                              checked={isBlockSelected}
+                              disabled={isMutating}
+                              onChange={() =>
+                                handleToggleBlockSelection(firstItem.questionId)
+                              }
+                              aria-label={`Chọn nhóm ${groupCodeDisplay}`}
+                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                            />
+                          )}
                           <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold shrink-0">
                             {orderRangeLabel}
                           </span>
@@ -509,6 +667,7 @@ export function ExamStructureWorkspace({
 
                 // Single Question Card (Part 1, 2, 5)
                 const item = block.item;
+                const isBlockSelected = selectedRepIdSet.has(item.questionId);
                 const qCodeDisplay =
                   item.questionCode || item.questionId.slice(0, 8);
                 const qHref = `/questions/${
@@ -519,9 +678,25 @@ export function ExamStructureWorkspace({
                   <div
                     key={block.key}
                     data-testid={`exam-single-question-${item.questionId}`}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                      isBlockSelected
+                        ? "border-rose-400 dark:border-rose-700 bg-rose-50/40 dark:bg-rose-950/20 ring-2 ring-rose-200/70 dark:ring-rose-900/40"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20"
+                    }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
+                      {canBulkRemove && (
+                        <input
+                          type="checkbox"
+                          checked={isBlockSelected}
+                          disabled={isMutating}
+                          onChange={() =>
+                            handleToggleBlockSelection(item.questionId)
+                          }
+                          aria-label={`Chọn câu hỏi ${qCodeDisplay}`}
+                          className="mt-2 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                        />
+                      )}
                       <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                         #{item.orderIndex}
                       </span>
@@ -591,6 +766,67 @@ export function ExamStructureWorkspace({
           )}
         </div>
       )}
+
+      {/* Bulk Remove Confirmation Dialog */}
+      <Dialog
+        open={isBulkConfirmOpen}
+        onOpenChange={(open) => {
+          if (!isMutating) setIsBulkConfirmOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <DialogTitle className="text-base font-bold">
+                Xác nhận gỡ hàng loạt câu hỏi
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-slate-600 dark:text-slate-400 pt-1">
+              Bạn có chắc chắn muốn gỡ{" "}
+              <strong className="text-slate-900 dark:text-slate-100">
+                {selectedGroupCount > 0
+                  ? `${selectedGroupCount} nhóm (${selectedQuestionCount} câu hỏi)`
+                  : `${selectedQuestionCount} câu hỏi`}
+              </strong>{" "}
+              khỏi{" "}
+              <strong className="text-slate-900 dark:text-slate-100">
+                Part {effectiveSection?.partNumber}
+              </strong>
+              ? Thứ tự câu hỏi còn lại trong đề sẽ tự động được dồn lại liên tục
+              từ #1. Các câu hỏi vẫn được giữ nguyên trong Ngân hàng câu hỏi.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="flex flex-wrap items-center justify-end gap-2 pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isMutating}
+              onClick={() => setIsBulkConfirmOpen(false)}
+              className="rounded-xl text-xs cursor-pointer"
+            >
+              Hủy bỏ
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              disabled={isMutating}
+              onClick={handleConfirmBulkRemove}
+              className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
+            >
+              {isMutating ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+              )}
+              Xác nhận gỡ ({selectedQuestionCount} câu)
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
