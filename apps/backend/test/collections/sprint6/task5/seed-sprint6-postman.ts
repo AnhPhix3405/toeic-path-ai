@@ -323,7 +323,6 @@ async function seedSprint6Postman(): Promise<void> {
 }
 
 seedSprint6Postman().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error(err);
   process.exit(1);
 });

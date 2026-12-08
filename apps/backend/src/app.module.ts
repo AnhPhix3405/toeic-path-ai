@@ -30,6 +30,8 @@ import { MediaModule } from './modules/media/media.module';
 import { ExamsModule } from './modules/exams/exams.module';
 import { ExamAttemptsModule } from './modules/exam-attempts/exam-attempts.module';
 import { QuestionReportsModule } from './modules/question-reports/question-reports.module';
+import { LearningGoalsModule } from './modules/learning-goals/learning-goals.module';
+import { CompetencyModule } from './modules/competency/competency.module';
 
 @Module({
   imports: [
@@ -92,6 +94,8 @@ import { QuestionReportsModule } from './modules/question-reports/question-repor
     ExamsModule,
     ExamAttemptsModule,
     QuestionReportsModule,
+    LearningGoalsModule,
+    CompetencyModule,
   ],
   controllers: [AppController],
   providers: [AppService],
