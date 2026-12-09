@@ -19,6 +19,8 @@ import { QuestionReportsController } from '../../../modules/question-reports/con
 import { QuestionReportsService } from '../../../modules/question-reports/services/question-reports.service';
 import { CompetencyProfileController } from '../../../modules/competency/controllers/competency-profile.controller';
 import { CompetencyProfileService } from '../../../modules/competency/services/competency-profile.service';
+import { LearningGoalsController } from '../../../modules/learning-goals/controllers/learning-goals.controller';
+import { LearningGoalsService } from '../../../modules/learning-goals/services/learning-goals.service';
 import { RolesGuard } from '../../guards/roles.guard';
 import { PolicyThrottlerGuard } from '../../rate-limit/guards/policy-throttler.guard';
 import { JwtAuthGuard } from '../../../modules/auth/guards/jwt-auth.guard';
@@ -38,6 +40,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         QuestionGroupsController,
         QuestionReportsController,
         CompetencyProfileController,
+        LearningGoalsController,
       ],
       providers: [
         { provide: MediaService, useValue: {} },
@@ -50,6 +53,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         { provide: QuestionGroupsService, useValue: {} },
         { provide: QuestionReportsService, useValue: {} },
         { provide: CompetencyProfileService, useValue: {} },
+        { provide: LearningGoalsService, useValue: {} },
       ],
     })
       .overrideGuard(PolicyThrottlerGuard)
@@ -122,6 +126,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     expect(tags).toContain('Questions Import');
     expect(tags).toContain('Question Reviews');
     expect(tags).toContain('Competency Profile');
+    expect(tags).toContain('Learning Goals');
   });
 
   it('should contain all essential Sprint 4 endpoint paths', () => {
@@ -156,6 +161,11 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     // Competency Profile (UC30 & UC31 - Sprint 8)
     expect(paths).toContain('/api/v1/competency-profile/me');
     expect(paths).toContain('/api/v1/competency-profile/me/history');
+
+    // Learning Goals (UC07 - Sprint 8)
+    expect(paths).toContain('/api/v1/learning-goals/me');
+    expect(openApiDoc.paths['/api/v1/learning-goals/me']?.get).toBeDefined();
+    expect(openApiDoc.paths['/api/v1/learning-goals/me']?.put).toBeDefined();
   });
 
   it('should have Bearer authentication security scheme configured', () => {
