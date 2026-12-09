@@ -17,6 +17,8 @@ import { QuestionGroupsController } from '../../../modules/question-groups/quest
 import { QuestionGroupsService } from '../../../modules/question-groups/question-groups.service';
 import { QuestionReportsController } from '../../../modules/question-reports/controllers/question-reports.controller';
 import { QuestionReportsService } from '../../../modules/question-reports/services/question-reports.service';
+import { CompetencyProfileController } from '../../../modules/competency/controllers/competency-profile.controller';
+import { CompetencyProfileService } from '../../../modules/competency/services/competency-profile.service';
 import { RolesGuard } from '../../guards/roles.guard';
 import { PolicyThrottlerGuard } from '../../rate-limit/guards/policy-throttler.guard';
 import { JwtAuthGuard } from '../../../modules/auth/guards/jwt-auth.guard';
@@ -35,6 +37,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         ClassificationCatalogController,
         QuestionGroupsController,
         QuestionReportsController,
+        CompetencyProfileController,
       ],
       providers: [
         { provide: MediaService, useValue: {} },
@@ -46,6 +49,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         { provide: ClassificationCatalogService, useValue: {} },
         { provide: QuestionGroupsService, useValue: {} },
         { provide: QuestionReportsService, useValue: {} },
+        { provide: CompetencyProfileService, useValue: {} },
       ],
     })
       .overrideGuard(PolicyThrottlerGuard)
@@ -117,6 +121,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     expect(tags).toContain('Questions');
     expect(tags).toContain('Questions Import');
     expect(tags).toContain('Question Reviews');
+    expect(tags).toContain('Competency Profile');
   });
 
   it('should contain all essential Sprint 4 endpoint paths', () => {
@@ -147,6 +152,10 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     expect(paths).toContain('/api/v1/question-reports');
     expect(paths).toContain('/api/v1/question-reports/{id}');
     expect(paths).toContain('/api/v1/question-reports/{id}/resolve');
+
+    // Competency Profile (UC30 & UC31 - Sprint 8)
+    expect(paths).toContain('/api/v1/competency-profile/me');
+    expect(paths).toContain('/api/v1/competency-profile/me/history');
   });
 
   it('should have Bearer authentication security scheme configured', () => {

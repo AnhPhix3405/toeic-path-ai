@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,6 +14,7 @@ import { ExamAttempt } from '../entities/exam-attempt.entity';
 import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { SubmitExamAttemptResponseDto } from '../dto/response/submit-exam-attempt-response.dto';
 import { ExamAttemptsGradingService } from './exam-attempts-grading.service';
+import { CompetencyProfileService } from '../../competency/services/competency-profile.service';
 import { isUuidIdentifier } from '../../../common/utils/identifier.util';
 
 export const GRACE_PERIOD_SECONDS = 30;
@@ -29,6 +31,8 @@ export class ExamAttemptsSubmissionService {
     private readonly examAttemptRepository: Repository<ExamAttempt>,
     private readonly gradingService: ExamAttemptsGradingService,
     private readonly dataSource: DataSource,
+    @Optional()
+    private readonly competencyProfileService?: CompetencyProfileService,
   ) {}
 
   async submitAttempt(userId: string, attemptId: string): Promise<SubmitExamAttemptResponseDto> {
@@ -91,6 +95,8 @@ export class ExamAttemptsSubmissionService {
 
       return this.gradingService.gradeAttemptInTransaction(manager, lockedAttempt, now);
     });
+
+    await this.triggerCompetencyUpdateSafely(gradedAttempt.id, 'manual_submit');
 
     return this.mapToSubmitResponse(gradedAttempt);
   }
@@ -166,7 +172,7 @@ export class ExamAttemptsSubmissionService {
   }
 
   private async autoSubmitSingleAttempt(attemptId: string): Promise<boolean> {
-    return this.dataSource.transaction(async (manager) => {
+    const didSubmit = await this.dataSource.transaction(async (manager) => {
       // PMR 026 & PMR 029: Khóa dòng FOR UPDATE SKIP LOCKED độc lập trên exam_attempts
       const lockedAttempt = await manager
         .getRepository(ExamAttempt)
@@ -196,6 +202,31 @@ export class ExamAttemptsSubmissionService {
 
       return true;
     });
+
+    if (didSubmit) {
+      await this.triggerCompetencyUpdateSafely(attemptId, 'auto_submit_cron');
+    }
+
+    return didSubmit;
+  }
+
+  private async triggerCompetencyUpdateSafely(
+    attemptId: string,
+    source: 'manual_submit' | 'auto_submit_cron',
+  ): Promise<void> {
+    if (!this.competencyProfileService) {
+      return;
+    }
+
+    try {
+      await this.competencyProfileService.processGradedAttempt(attemptId);
+    } catch (error: unknown) {
+      this.logger.error(
+        `[CompetencyHook:${source}] Không thể cập nhật hồ sơ năng lực cho attemptId=${attemptId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private ensureAttemptSubmittable(attempt: ExamAttempt): void {

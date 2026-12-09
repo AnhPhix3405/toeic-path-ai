@@ -20,6 +20,7 @@ import { ExamAttemptsAnswersService } from './services/exam-attempts-answers.ser
 import { ExamAttemptsGradingService } from './services/exam-attempts-grading.service';
 import { ExamAttemptsSubmissionService } from './services/exam-attempts-submission.service';
 import { ExamAttemptsResultsService } from './services/exam-attempts-results.service';
+import { CompetencyModule } from '../competency/competency.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { ExamAttemptsResultsService } from './services/exam-attempts-results.ser
       ToeicPart,
       Skill,
     ]),
+    CompetencyModule,
   ],
   controllers: [ExamAttemptsController],
   providers: [

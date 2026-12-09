@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
+import { CompetencyProfileService } from '../../competency/services/competency-profile.service';
 import { ExamAttempt } from '../entities/exam-attempt.entity';
 import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { ExamAttemptsSubmissionService } from './exam-attempts-submission.service';
@@ -274,6 +275,148 @@ describe('ExamAttemptsSubmissionService (UC23 & UC24)', () => {
       expect(exp2.status).toBe(ExamAttemptStatus.TIMED_OUT);
       expect(exp2.submittedAt).toEqual(expiresAt);
       expect(exp2.durationSpentSeconds).toBe(3600);
+    });
+  });
+
+  describe('Post-commit competency hook (UC30/UC31 — ARCH-01)', () => {
+    let competencyProfileServiceMock: {
+      processGradedAttempt: jest.Mock;
+    };
+    let serviceWithHook: ExamAttemptsSubmissionService;
+
+    beforeEach(() => {
+      competencyProfileServiceMock = {
+        processGradedAttempt: jest.fn().mockResolvedValue(true),
+      };
+
+      serviceWithHook = new ExamAttemptsSubmissionService(
+        attemptRepoMock as unknown as Repository<ExamAttempt>,
+        gradingServiceMock,
+        dataSourceMock as unknown as DataSource,
+        competencyProfileServiceMock as unknown as CompetencyProfileService,
+      );
+    });
+
+    it('submitAttempt calls processGradedAttempt AFTER dataSource.transaction resolves', async () => {
+      const nowMs = Date.now();
+      const attempt = new ExamAttempt();
+      attempt.id = 'att-hook-1';
+      attempt.userId = 'user-1';
+      attempt.status = ExamAttemptStatus.IN_PROGRESS;
+      attempt.startedAt = new Date(nowMs - 600 * 1000);
+      attempt.expiresAt = new Date(nowMs + 600 * 1000);
+      attemptRepoMock.findOne.mockResolvedValue(attempt);
+
+      const callOrder: string[] = [];
+      const managerMock = {
+        findOne: jest.fn().mockResolvedValue(attempt),
+      };
+      dataSourceMock.transaction.mockImplementation(async (cb) => {
+        const res = await cb(managerMock);
+        callOrder.push('tx_complete');
+        return res;
+      });
+      competencyProfileServiceMock.processGradedAttempt.mockImplementation(async () => {
+        callOrder.push('competency_called');
+        return true;
+      });
+
+      const result = await serviceWithHook.submitAttempt('user-1', 'att-hook-1');
+
+      expect(result.attemptId).toBe('att-hook-1');
+      expect(callOrder).toEqual(['tx_complete', 'competency_called']);
+      expect(competencyProfileServiceMock.processGradedAttempt).toHaveBeenCalledTimes(1);
+      expect(competencyProfileServiceMock.processGradedAttempt).toHaveBeenCalledWith('att-hook-1');
+    });
+
+    it('submitAttempt isolates processGradedAttempt error and still returns valid SubmitExamAttemptResponseDto', async () => {
+      const nowMs = Date.now();
+      const attempt = new ExamAttempt();
+      attempt.id = 'att-hook-err';
+      attempt.userId = 'user-1';
+      attempt.status = ExamAttemptStatus.IN_PROGRESS;
+      attempt.startedAt = new Date(nowMs - 600 * 1000);
+      attempt.expiresAt = new Date(nowMs + 600 * 1000);
+      attemptRepoMock.findOne.mockResolvedValue(attempt);
+
+      const managerMock = {
+        findOne: jest.fn().mockResolvedValue(attempt),
+      };
+      dataSourceMock.transaction.mockImplementation(async (cb) => cb(managerMock));
+      competencyProfileServiceMock.processGradedAttempt.mockRejectedValueOnce(
+        new Error('Transient competency DB timeout'),
+      );
+
+      const result = await serviceWithHook.submitAttempt('user-1', 'att-hook-err');
+
+      expect(result.attemptId).toBe('att-hook-err');
+      expect(result.status).toBe(ExamAttemptStatus.SUBMITTED);
+      expect(result.totalScore).toBe(750);
+      expect(competencyProfileServiceMock.processGradedAttempt).toHaveBeenCalledWith(
+        'att-hook-err',
+      );
+    });
+
+    it('handleAutoSubmitExpiredAttempts calls processGradedAttempt AFTER TX when didSubmit=true, skips when didSubmit=false, and isolates hook errors', async () => {
+      const batchQbMock = {
+        select: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockReturnThis(),
+        getMany: jest
+          .fn()
+          .mockResolvedValueOnce([{ id: 'att-cron-1' }, { id: 'att-cron-2' }])
+          .mockResolvedValueOnce([]),
+      };
+      attemptRepoMock.createQueryBuilder.mockReturnValue(batchQbMock);
+
+      const startedAt = new Date('2026-11-15T07:00:00.000Z');
+      const expiresAt = new Date('2026-11-15T08:00:00.000Z');
+      const exp1 = new ExamAttempt();
+      exp1.id = 'att-cron-1';
+      exp1.status = ExamAttemptStatus.IN_PROGRESS;
+      exp1.startedAt = startedAt;
+      exp1.expiresAt = expiresAt;
+
+      const callOrder: string[] = [];
+      let txCount = 0;
+      dataSourceMock.transaction.mockImplementation(async (cb) => {
+        txCount++;
+        const currentAttempt = txCount === 1 ? exp1 : null; // 2nd candidate skipped -> didSubmit=false
+        const lockQb = {
+          setLock: jest.fn().mockReturnThis(),
+          setOnLocked: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          getOne: jest.fn().mockResolvedValue(currentAttempt),
+        };
+        const manager = {
+          getRepository: jest.fn().mockReturnValue({
+            createQueryBuilder: jest.fn().mockReturnValue(lockQb),
+          }),
+        };
+        const res = await cb(manager);
+        callOrder.push(`tx_complete:${txCount}`);
+        return res;
+      });
+
+      competencyProfileServiceMock.processGradedAttempt.mockImplementation(
+        async (attemptId: string) => {
+          callOrder.push(`competency_called:${attemptId}`);
+          throw new Error('Transient cron competency failure');
+        },
+      );
+
+      const summary = await serviceWithHook.handleAutoSubmitExpiredAttempts();
+
+      expect(summary).toEqual({
+        processed: 2,
+        succeeded: 1,
+        failed: 0,
+      });
+      expect(callOrder).toEqual(['tx_complete:1', 'competency_called:att-cron-1', 'tx_complete:2']);
+      expect(competencyProfileServiceMock.processGradedAttempt).toHaveBeenCalledTimes(1);
+      expect(competencyProfileServiceMock.processGradedAttempt).toHaveBeenCalledWith('att-cron-1');
     });
   });
 });
