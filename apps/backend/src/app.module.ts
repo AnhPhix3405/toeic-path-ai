@@ -32,6 +32,7 @@ import { ExamAttemptsModule } from './modules/exam-attempts/exam-attempts.module
 import { QuestionReportsModule } from './modules/question-reports/question-reports.module';
 import { LearningGoalsModule } from './modules/learning-goals/learning-goals.module';
 import { CompetencyModule } from './modules/competency/competency.module';
+import { PlacementTestsModule } from './modules/placement-tests/placement-tests.module';
 
 @Module({
   imports: [
@@ -96,6 +97,7 @@ import { CompetencyModule } from './modules/competency/competency.module';
     QuestionReportsModule,
     LearningGoalsModule,
     CompetencyModule,
+    PlacementTestsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -21,6 +21,8 @@ import { CompetencyProfileController } from '../../../modules/competency/control
 import { CompetencyProfileService } from '../../../modules/competency/services/competency-profile.service';
 import { LearningGoalsController } from '../../../modules/learning-goals/controllers/learning-goals.controller';
 import { LearningGoalsService } from '../../../modules/learning-goals/services/learning-goals.service';
+import { PlacementTestsController } from '../../../modules/placement-tests/controllers/placement-tests.controller';
+import { PlacementTestsService } from '../../../modules/placement-tests/services/placement-tests.service';
 import { RolesGuard } from '../../guards/roles.guard';
 import { PolicyThrottlerGuard } from '../../rate-limit/guards/policy-throttler.guard';
 import { JwtAuthGuard } from '../../../modules/auth/guards/jwt-auth.guard';
@@ -41,6 +43,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         QuestionReportsController,
         CompetencyProfileController,
         LearningGoalsController,
+        PlacementTestsController,
       ],
       providers: [
         { provide: MediaService, useValue: {} },
@@ -54,6 +57,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
         { provide: QuestionReportsService, useValue: {} },
         { provide: CompetencyProfileService, useValue: {} },
         { provide: LearningGoalsService, useValue: {} },
+        { provide: PlacementTestsService, useValue: {} },
       ],
     })
       .overrideGuard(PolicyThrottlerGuard)
@@ -127,6 +131,7 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     expect(tags).toContain('Question Reviews');
     expect(tags).toContain('Competency Profile');
     expect(tags).toContain('Learning Goals');
+    expect(tags).toContain('Placement Tests');
   });
 
   it('should contain all essential Sprint 4 endpoint paths', () => {
@@ -166,6 +171,12 @@ describe('OpenAPI Swagger Parity & Integrity (Sprint 4)', () => {
     expect(paths).toContain('/api/v1/learning-goals/me');
     expect(openApiDoc.paths['/api/v1/learning-goals/me']?.get).toBeDefined();
     expect(openApiDoc.paths['/api/v1/learning-goals/me']?.put).toBeDefined();
+
+    // Placement Tests (UC08 - Sprint 8)
+    expect(paths).toContain('/api/v1/placement-tests/status');
+    expect(openApiDoc.paths['/api/v1/placement-tests/status']?.get).toBeDefined();
+    expect(paths).toContain('/api/v1/placement-tests/start');
+    expect(openApiDoc.paths['/api/v1/placement-tests/start']?.post).toBeDefined();
   });
 
   it('should have Bearer authentication security scheme configured', () => {
