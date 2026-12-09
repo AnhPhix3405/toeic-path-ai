@@ -242,4 +242,73 @@ describe('Swagger / OpenAPI Parity Test for Exams Module', () => {
       expect(myReportItemProps.resolutionNote?.nullable).toBe(true);
     });
   });
+
+  // =========================================================================
+  // SPRINT 8: Learning Goals, Placement Tests & Competency Profile Parity (UC07, UC08, UC30, UC31)
+  // =========================================================================
+  describe('Sprint 8 Goals, Placement Tests & Competency Profile Swagger / OpenAPI Parity (Sprint 8)', () => {
+    const getPathObj = (route: string) => {
+      const paths = swaggerDoc.paths || {};
+      const matchedKey = Object.keys(paths).find(
+        (p) => p.endsWith(route) || p === route || p.endsWith(route.replace(/^\//, '')),
+      );
+      return matchedKey ? paths[matchedKey] : undefined;
+    };
+
+    it('10. Đảm bảo hiện diện đầy đủ 6 core endpoints của Sprint 8 (UC07, UC08, UC30, UC31)', () => {
+      // UC07: Learning Goals
+      expect(getPathObj('/learning-goals/me')?.get).toBeDefined();
+      expect(getPathObj('/learning-goals/me')?.put).toBeDefined();
+
+      // UC08: Placement Tests
+      expect(getPathObj('/placement-tests/status')?.get).toBeDefined();
+      expect(getPathObj('/placement-tests/start')?.post).toBeDefined();
+
+      // UC30 & UC31: Competency Profile
+      expect(getPathObj('/competency-profile/me')?.get).toBeDefined();
+      expect(getPathObj('/competency-profile/me/history')?.get).toBeDefined();
+    });
+
+    it('11. Đảm bảo đầy đủ DTO Schemas Sprint 8, Zero Answer Leakage và kiểu Nullable chuẩn OpenAPI', () => {
+      const schemas = swaggerDoc.components?.schemas || {};
+
+      // Learning Goals DTOs
+      expect(schemas.UpsertLearningGoalDto).toBeDefined();
+      expect(schemas.LearningGoalItemDto).toBeDefined();
+      expect(schemas.LearningGoalCompetencySummaryDto).toBeDefined();
+      expect(schemas.LearningGoalDerivedDto).toBeDefined();
+      expect(schemas.LearningGoalResponseDto).toBeDefined();
+
+      // Placement Tests DTOs
+      expect(schemas.StartPlacementTestDto).toBeDefined();
+      expect(schemas.PlacementPartSummaryDto).toBeDefined();
+      expect(schemas.AvailablePlacementExamDto).toBeDefined();
+      expect(schemas.LatestPlacementResultDto).toBeDefined();
+      expect(schemas.InProgressPlacementAttemptDto).toBeDefined();
+      expect(schemas.PlacementTestStatusResponseDto).toBeDefined();
+
+      // Competency Profile DTOs
+      expect(schemas.PartCompetencyItemDto).toBeDefined();
+      expect(schemas.SkillCompetencyItemDto).toBeDefined();
+      expect(schemas.CompetencyProfileResponseDto).toBeDefined();
+      expect(schemas.CompetencyDeltaItemDto).toBeDefined();
+      expect(schemas.CompetencyUpdateLogDto).toBeDefined();
+      expect(schemas.PaginatedCompetencyHistoryResponseDto).toBeDefined();
+
+      // Zero Answer Leakage on Placement Tests status
+      const availableExamProps = schemas.AvailablePlacementExamDto?.properties || {};
+      expect(availableExamProps.questions).toBeUndefined();
+      expect(availableExamProps.answerKeySnapshot).toBeUndefined();
+      expect(availableExamProps.isCorrect).toBeUndefined();
+
+      // Nullable numeric score fields on CompetencyProfileResponseDto
+      const profileProps = schemas.CompetencyProfileResponseDto?.properties || {};
+      expect(profileProps.estimatedListeningScore?.type).toBe('number');
+      expect(profileProps.estimatedListeningScore?.nullable).toBe(true);
+      expect(profileProps.estimatedReadingScore?.type).toBe('number');
+      expect(profileProps.estimatedReadingScore?.nullable).toBe(true);
+      expect(profileProps.estimatedTotalScore?.type).toBe('number');
+      expect(profileProps.estimatedTotalScore?.nullable).toBe(true);
+    });
+  });
 });

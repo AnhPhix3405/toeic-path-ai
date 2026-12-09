@@ -1,0 +1,879 @@
+{
+  "info": {
+    "_postman_id": "e8f9a0b1-2c3d-4e5f-9a6b-789012345678",
+    "name": "TOEIC Path AI - Sprint 8 Comprehensive Master E2E Collection (Goals, Placement & Competency)",
+    "description": "Master Postman Automated Test Collection kiểm thử toàn diện Sprint 8: UC07 (Learning Goals), UC08 (Placement Tests), UC30 (Competency Profile Init - Placement & Implicit), và UC31 (Continuous Competency Update Part 5 không tụt điểm Listening + History). Tuân thủ Rule #777 & Rule #1001.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date();",
+          "function utcDateOffset(days) {",
+          "  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days));",
+          "  const y = d.getUTCFullYear();",
+          "  const m = String(d.getUTCMonth() + 1).padStart(2, '0');",
+          "  const day = String(d.getUTCDate()).padStart(2, '0');",
+          "  return `${y}-${m}-${day}`;",
+          "}",
+          "pm.collectionVariables.set('validTargetExamDate', utcDateOffset(60));",
+          "pm.collectionVariables.set('tooSoonTargetExamDate', utcDateOffset(3));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1", "type": "string" },
+    { "key": "student1Email", "value": "spr8.student1@example.com", "type": "string" },
+    { "key": "student2Email", "value": "spr8.student2@example.com", "type": "string" },
+    { "key": "teacherEmail", "value": "spr8.teacher@example.com", "type": "string" },
+    { "key": "testPassword", "value": "Password123!", "type": "string" },
+    { "key": "student1Token", "value": "", "type": "string" },
+    { "key": "student2Token", "value": "", "type": "string" },
+    { "key": "teacherToken", "value": "", "type": "string" },
+    { "key": "placementExamId", "value": "e0000000-0000-4000-8000-000000000001", "type": "string" },
+    { "key": "fullExamId", "value": "e0000000-0000-4000-8000-000000000002", "type": "string" },
+    { "key": "pq1Id", "value": "e0000000-0000-4000-8000-000000000011", "type": "string" },
+    { "key": "pq1OptCorrect", "value": "e0000000-0000-4000-8000-000000000111", "type": "string" },
+    { "key": "pq2Id", "value": "e0000000-0000-4000-8000-000000000012", "type": "string" },
+    { "key": "pq2OptCorrect", "value": "e0000000-0000-4000-8000-000000000121", "type": "string" },
+    { "key": "pq3Id", "value": "e0000000-0000-4000-8000-000000000013", "type": "string" },
+    { "key": "pq3OptWrong", "value": "e0000000-0000-4000-8000-000000000132", "type": "string" },
+    { "key": "fq1Id", "value": "e0000000-0000-4000-8000-000000000021", "type": "string" },
+    { "key": "fq1OptCorrect", "value": "e0000000-0000-4000-8000-000000000211", "type": "string" },
+    { "key": "fq2Id", "value": "e0000000-0000-4000-8000-000000000022", "type": "string" },
+    { "key": "fq2OptCorrect", "value": "e0000000-0000-4000-8000-000000000221", "type": "string" },
+    { "key": "validTargetExamDate", "value": "", "type": "string" },
+    { "key": "tooSoonTargetExamDate", "value": "", "type": "string" },
+    { "key": "placementAttemptId", "value": "", "type": "string" },
+    { "key": "listeningScoreAfterPlacement", "value": "", "type": "string" },
+    { "key": "estimatedTotalAfterPlacement", "value": "", "type": "string" },
+    { "key": "part5AttemptId", "value": "", "type": "string" },
+    { "key": "student2AttemptId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "01.1 - Login Student 1",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student1Email}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Student 1 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student1Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.2 - Login Student 2",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student2Email}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Student 2 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student2Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.3 - Login Teacher",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{teacherEmail}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Teacher returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('teacherToken', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Onboarding & Learning Goals (UC07)",
+      "item": [
+        {
+          "name": "02.1 - GET /learning-goals/me (uninitialized flat schema)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 200 flat uninitialized goal response', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasGoal).to.eql(false);",
+                  "  pm.expect(res.goal).to.eql(null);",
+                  "  pm.expect(res.competencySummary.isInitialized).to.eql(false);",
+                  "  pm.expect(res.derived.shouldTakePlacementTest).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.2 - PUT /learning-goals/me (create version=1)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":null,\"targetExamDate\":\"{{validTargetExamDate}}\"}"
+            },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creates goal with version=1 and default Full Replace fields', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasGoal).to.eql(true);",
+                  "  pm.expect(res.goal.version).to.eql(1);",
+                  "  pm.expect(res.goal.targetScore).to.eql(700);",
+                  "  pm.expect(res.goal.currentScore).to.eql(null);",
+                  "  pm.expect(res.goal.dailyStudyMinutes).to.eql(45);",
+                  "  pm.expect(res.goal.weeklyStudyDays).to.eql(5);",
+                  "  pm.expect(res.goal.focusMode).to.eql('balanced');",
+                  "  pm.expect(res.derived.daysRemaining).to.eql(60);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.3 - PUT /learning-goals/me (Atomic Upsert version=2)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":null,\"targetExamDate\":\"{{validTargetExamDate}}\",\"dailyStudyMinutes\":60,\"weeklyStudyDays\":6,\"focusMode\":\"reading\"}"
+            },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Atomic upsert increments version=2', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goal.version).to.eql(2);",
+                  "  pm.expect(res.goal.dailyStudyMinutes).to.eql(60);",
+                  "  pm.expect(res.goal.focusMode).to.eql('reading');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Placement Test & Competency Init (UC08 -> UC30)",
+      "item": [
+        {
+          "name": "03.1 - GET /placement-tests/status (available exams & Zero Answer Leakage)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns placement status with batch partsSummary and zero answer leakage', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasCompletedPlacement).to.eql(false);",
+                  "  const exam = res.availableExams.find(e => e.id === pm.collectionVariables.get('placementExamId'));",
+                  "  pm.expect(exam).to.be.an('object');",
+                  "  pm.expect(exam.totalQuestions).to.eql(4);",
+                  "  pm.expect(exam.remainingAttempts).to.eql(2);",
+                  "  pm.expect(exam.questions).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.2 - POST /placement-tests/start (Auto-Select -> 201 Created)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/placement-tests/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Starts placement test with 201 Created and isResumed=false', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.examId).to.eql(pm.collectionVariables.get('placementExamId'));",
+                  "  pm.expect(res.isResumed).to.eql(false);",
+                  "  pm.collectionVariables.set('placementAttemptId', res.attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.3 - POST /placement-tests/start again (Auto-Select Resume -> 200 OK)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/placement-tests/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Resumes active placement attempt with 200 OK and isResumed=true', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.attemptId).to.eql(pm.collectionVariables.get('placementAttemptId'));",
+                  "  pm.expect(res.isResumed).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.4 - Batch Save Answers (2 correct Listening, 1 wrong Reading, 1 skipped)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"answers\":[{\"questionId\":\"{{pq1Id}}\",\"selectedOptionId\":\"{{pq1OptCorrect}}\",\"timeSpentSeconds\":15},{\"questionId\":\"{{pq2Id}}\",\"selectedOptionId\":\"{{pq2OptCorrect}}\",\"timeSpentSeconds\":20},{\"questionId\":\"{{pq3Id}}\",\"selectedOptionId\":\"{{pq3OptWrong}}\",\"timeSpentSeconds\":25}]}"
+            },
+            "url": "{{baseUrl}}/exam-attempts/{{placementAttemptId}}/answers/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Batch save answers returns 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.5 - Submit Placement Attempt (triggers UC30 automatically)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/exam-attempts/{{placementAttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit succeeds with 2 correct, 1 wrong, 1 skipped', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.correctCount).to.eql(2);",
+                  "  pm.expect(res.wrongCount).to.eql(1);",
+                  "  pm.expect(res.skippedCount).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.6 - GET /competency-profile/me (UC30 initialized 7 parts)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Competency profile initialized with 7 parts and numeric metrics', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.isInitialized).to.eql(true);",
+                  "  pm.expect(res.partCompetencies).to.have.lengthOf(7);",
+                  "  pm.expect(res.overallMastery).to.be.a('number');",
+                  "  pm.expect(res.estimatedListeningScore).to.be.a('number');",
+                  "  pm.expect(res.estimatedReadingScore).to.be.a('number');",
+                  "  pm.expect(res.estimatedTotalScore).to.eql(res.estimatedListeningScore + res.estimatedReadingScore);",
+                  "  pm.collectionVariables.set('listeningScoreAfterPlacement', String(res.estimatedListeningScore));",
+                  "  pm.collectionVariables.set('estimatedTotalAfterPlacement', String(res.estimatedTotalScore));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.7 - GET /learning-goals/me (effectiveCurrentScore derived, currentScore untouched)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Learning goal derives effectiveCurrentScore without overwriting currentScore', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goal.currentScore).to.eql(null);",
+                  "  pm.expect(res.derived.shouldTakePlacementTest).to.eql(false);",
+                  "  pm.expect(res.derived.effectiveCurrentScore).to.eql(Number(pm.collectionVariables.get('estimatedTotalAfterPlacement')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Continuous Update Part 5 & History (UC31)",
+      "item": [
+        {
+          "name": "04.1 - Start Part 5 Practice Attempt",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\",\"mode\":\"part_practice\",\"selectedParts\":[5]}"
+            },
+            "url": "{{baseUrl}}/exam-attempts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Starts Part 5 practice attempt', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('part5AttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.2 - Batch Save Part 5 Correct Answers",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"answers\":[{\"questionId\":\"{{fq1Id}}\",\"selectedOptionId\":\"{{fq1OptCorrect}}\",\"timeSpentSeconds\":18},{\"questionId\":\"{{fq2Id}}\",\"selectedOptionId\":\"{{fq2OptCorrect}}\",\"timeSpentSeconds\":16}]}"
+            },
+            "url": "{{baseUrl}}/exam-attempts/{{part5AttemptId}}/answers/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Batch save Part 5 answers returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.3 - Submit Part 5 Practice (triggers UC31)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/exam-attempts/{{part5AttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit Part 5 returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.4 - GET /competency-profile/me (Listening score unchanged after Part 5)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Estimated Listening score stays identical after Part 5 Reading practice', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.totalAttemptsProcessed).to.eql(2);",
+                  "  pm.expect(res.estimatedListeningScore).to.eql(Number(pm.collectionVariables.get('listeningScoreAfterPlacement')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.5 - GET /competency-profile/me/history (flat pagination with 2 logs)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=1&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('History returns flat pagination with attempt_update and placement_init', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.total).to.eql(2);",
+                  "  pm.expect(res.page).to.eql(1);",
+                  "  pm.expect(res.limit).to.eql(10);",
+                  "  pm.expect(res.totalPages).to.eql(1);",
+                  "  pm.expect(res.items[0].triggerType).to.eql('attempt_update');",
+                  "  pm.expect(res.items[1].triggerType).to.eql('placement_init');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Implicit Init (Student 2 skips Placement Test)",
+      "item": [
+        {
+          "name": "05.1 - Student 2 starts Full Test directly",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student2Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\",\"mode\":\"full_exam\"}"
+            },
+            "url": "{{baseUrl}}/exam-attempts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Student 2 starts full test', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('student2AttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.2 - Student 2 submits Full Test (triggers implicit_init)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student2Token}}" }],
+            "url": "{{baseUrl}}/exam-attempts/{{student2AttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.3 - Student 2 GET /competency-profile/me/history shows implicit_init",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student2Token}}" }],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Student 2 history shows implicit_init', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.total).to.eql(1);",
+                  "  pm.expect(res.items[0].triggerType).to.eql('implicit_init');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Validation Errors & RBAC (400 / 403)",
+      "item": [
+        {
+          "name": "06.1 - PUT /learning-goals/me invalid TOEIC score 653 -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"targetScore\":653}" },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects non-multiple-of-5 TOEIC score', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.2 - PUT /learning-goals/me targetScore < currentScore -> 400 ERR_TARGET_SCORE_BELOW_CURRENT",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"targetScore\":600,\"currentScore\":650}" },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects targetScore < currentScore', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_TARGET_SCORE_BELOW_CURRENT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.3 - PUT /learning-goals/me imaginary date 2026-02-30 -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"targetScore\":700,\"targetExamDate\":\"2026-02-30\"}" },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects imaginary date 2026-02-30', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.4 - PUT /learning-goals/me too soon (+3d) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"targetScore\":700,\"targetExamDate\":\"{{tooSoonTargetExamDate}}\"}" },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects date < todayUTC + 7 days', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.5 - POST /placement-tests/start with full_test -> 400 ERR_NOT_A_PLACEMENT_TEST",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{student1Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"examId\":\"{{fullExamId}}\"}" },
+            "url": "{{baseUrl}}/placement-tests/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects non-placement examId', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_NOT_A_PLACEMENT_TEST');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.6 - GET /competency-profile/me/history?limit=51 -> 400 Bad Request",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{student1Token}}" }],
+            "url": "{{baseUrl}}/competency-profile/me/history?limit=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects limit > 50', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.7 - RBAC: Teacher calling GET /learning-goals/me -> 403 Forbidden",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher blocked with 403 Forbidden on learning-goals', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.8 - RBAC: Teacher calling GET /placement-tests/status -> 403 Forbidden",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher blocked with 403 Forbidden on placement-tests', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.9 - RBAC: Teacher calling GET /competency-profile/me -> 403 Forbidden",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{teacherToken}}" }],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher blocked with 403 Forbidden on competency-profile', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

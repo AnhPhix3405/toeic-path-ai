@@ -284,7 +284,7 @@ export class PlacementTestsService {
     return this.examSectionRepo
       .createQueryBuilder('section')
       .innerJoin('section.part', 'part')
-      .leftJoin(ExamQuestion, 'eq', 'eq.section_id = section.id')
+      .leftJoin(ExamQuestion, 'eq', 'eq.exam_section_id = section.id')
       .select('section.exam_id', 'examId')
       .addSelect('part.part_number', 'partNumber')
       .addSelect('part.name', 'partName')
