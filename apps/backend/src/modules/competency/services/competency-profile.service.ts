@@ -619,10 +619,11 @@ export class CompetencyProfileService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    // Never filter exams.is_deleted = false so history retains archived exam metadata
+    // Never filter exams.is_deleted = false so history retains archived exam metadata;
+    // LEFT JOIN attempt so adaptive-practice logs (attempt_id IS NULL) are never dropped
     const [logs, total] = await this.logRepo
       .createQueryBuilder('log')
-      .innerJoinAndSelect('log.attempt', 'attempt')
+      .leftJoinAndSelect('log.attempt', 'attempt')
       .leftJoinAndSelect('attempt.exam', 'exam')
       .where('log.userId = :userId', { userId })
       .orderBy('log.processedAt', 'DESC')
@@ -642,7 +643,8 @@ export class CompetencyProfileService {
 
       return {
         id: log.id,
-        attemptId: log.attemptId,
+        attemptId: log.attemptId ?? null,
+        practiceSessionId: log.practiceSessionId ?? null,
         attemptCode: log.attempt?.attemptCode ?? '',
         examTitle: log.attempt?.exam?.title ?? '',
         examType: log.attempt?.exam?.type ?? ExamType.MINI_TEST,

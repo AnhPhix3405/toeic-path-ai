@@ -16,6 +16,7 @@ import { ExamAttempt } from './exam-attempt.entity';
 @Unique('uq_attempt_question_answer', ['attemptId', 'questionId'])
 @Check('chk_answer_time_spent_non_negative', 'time_spent_seconds >= 0')
 @Index('idx_attempt_answers_attempt', ['attemptId'])
+@Index('idx_attempt_answers_attempt_answered_at', ['attemptId', 'answeredAt'])
 export class ExamAttemptAnswer {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

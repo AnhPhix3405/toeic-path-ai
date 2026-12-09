@@ -25,10 +25,20 @@ export class CompetencyUpdateLogDto {
   id!: string;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
     example: '22222222-2222-4222-8222-222222222222',
-    description: 'ID lượt thi kích hoạt cập nhật',
+    description: 'ID lượt thi kích hoạt cập nhật (null nếu nguồn là luyện tập thích ứng)',
   })
-  attemptId!: string;
+  attemptId!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: null,
+    description: 'ID phiên luyện tập thích ứng kích hoạt cập nhật (null nếu nguồn là bài thi)',
+  })
+  practiceSessionId!: string | null;
 
   @ApiProperty({
     example: 'att_9xK2mP7qR4',

@@ -655,6 +655,7 @@ describe('CompetencyProfileService', () => {
         {
           id: 'log-1',
           attemptId: ATTEMPT_2_ID,
+          practiceSessionId: null,
           attemptCode: 'att_abc123',
           examTitle: 'Archived TOEIC Drill',
           examType: ExamType.MINI_TEST,
@@ -675,6 +676,44 @@ describe('CompetencyProfileService', () => {
       limit: 5,
       totalPages: 3,
     });
+  });
+
+  it('getMyHistory preserves adaptive-practice logs where attemptId is null (XOR log)', async () => {
+    const processedAt = new Date('2026-12-09T10:00:00.000Z');
+    const mockLogs: Partial<CompetencyUpdateLog>[] = [
+      {
+        id: 'log-adaptive-1',
+        attemptId: null,
+        practiceSessionId: '99999999-9999-4999-8999-999999999999',
+        triggerType: CompetencyTriggerType.ADAPTIVE_PRACTICE_UPDATE,
+        beforeEstimatedTotalScore: 680,
+        afterEstimatedTotalScore: 695,
+        beforeOverallMastery: 0.65,
+        afterOverallMastery: 0.67,
+        deltaSummary: [{ partNumber: 5, beforeMastery: 0.62, afterMastery: 0.68, delta: 0.06 }],
+        processedAt,
+        attempt: null,
+      },
+    ];
+
+    const qb = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([mockLogs, 1]),
+    };
+    mockLogRepo.createQueryBuilder.mockReturnValue(qb);
+
+    const history = await service.getMyHistory(USER_ID, { page: 1, limit: 10 });
+
+    expect(qb.leftJoinAndSelect).toHaveBeenCalledWith('log.attempt', 'attempt');
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0].attemptId).toBeNull();
+    expect(history.items[0].practiceSessionId).toBe('99999999-9999-4999-8999-999999999999');
+    expect(history.items[0].triggerType).toBe(CompetencyTriggerType.ADAPTIVE_PRACTICE_UPDATE);
   });
 
   it('getProfileSummaryForGoals returns read-only initialized summary without triggering backfill', async () => {

@@ -23,6 +23,7 @@ describe('Competency Enums, Entities & Module', () => {
       'implicit_init',
       'attempt_update',
       'recalculation',
+      'adaptive_practice_update',
     ]);
   });
 
@@ -95,6 +96,7 @@ describe('Competency Enums, Entities & Module', () => {
     expect(findRel(StudentPartCompetency, 'part')?.options?.onDelete).toBe('RESTRICT');
     expect(findRel(StudentSkillCompetency, 'skill')?.options?.onDelete).toBe('RESTRICT');
     expect(findRel(CompetencyUpdateLog, 'attempt')?.options?.onDelete).toBe('CASCADE');
+    expect(findRel(CompetencyUpdateLog, 'practiceSession')?.options?.onDelete).toBe('CASCADE');
 
     const uniques = (target: EntityCtor) =>
       storage.uniques.filter((u) => u.target === target).map((u) => u.name);
@@ -106,7 +108,12 @@ describe('Competency Enums, Entities & Module', () => {
       ]),
     );
     expect(uniques(StudentSkillCompetency)).toContain('UQ_skill_competencies_user_skill');
-    expect(uniques(CompetencyUpdateLog)).toContain('UQ_competency_logs_attempt_id');
+    expect(uniques(CompetencyUpdateLog)).toEqual(
+      expect.arrayContaining([
+        'UQ_competency_logs_attempt_id',
+        'UQ_competency_logs_practice_session_id',
+      ]),
+    );
 
     const indexes = (target: EntityCtor) =>
       storage.indices.filter((i) => i.target === target).map((i) => i.name);
@@ -141,6 +148,7 @@ describe('Competency Enums, Entities & Module', () => {
     );
     expect(checks(CompetencyUpdateLog)).toEqual(
       expect.arrayContaining([
+        'chk_competency_logs_source_exclusive',
         'chk_competency_logs_mastery_range',
         'chk_competency_logs_scores_range',
       ]),

@@ -11,13 +11,19 @@ import {
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { ExamAttempt } from '../../exam-attempts/entities/exam-attempt.entity';
+import { AdaptivePracticeSession } from '../../adaptive-practice/entities/adaptive-practice-session.entity';
 import { CompetencyTriggerType } from '../enums/competency-trigger-type.enum';
 import { CompetencyDeltaSummaryItem } from '../interfaces/competency-delta-summary.interface';
 import { DecimalToNumberTransformer } from '../transformers/decimal-to-number.transformer';
 
 @Entity('competency_update_logs')
 @Unique('UQ_competency_logs_attempt_id', ['attemptId'])
+@Unique('UQ_competency_logs_practice_session_id', ['practiceSessionId'])
 @Index('idx_competency_logs_user_processed', ['userId', 'processedAt'])
+@Check(
+  'chk_competency_logs_source_exclusive',
+  '(attempt_id IS NOT NULL AND practice_session_id IS NULL) OR (attempt_id IS NULL AND practice_session_id IS NOT NULL)',
+)
 @Check(
   'chk_competency_logs_mastery_range',
   'before_overall_mastery >= 0 AND before_overall_mastery <= 1 AND after_overall_mastery >= 0 AND after_overall_mastery <= 1',
@@ -37,12 +43,19 @@ export class CompetencyUpdateLog {
   @JoinColumn({ name: 'user_id' })
   user!: User;
 
-  @Column({ name: 'attempt_id', type: 'uuid' })
-  attemptId!: string;
+  @Column({ name: 'attempt_id', type: 'uuid', nullable: true })
+  attemptId?: string | null = null;
 
-  @ManyToOne(() => ExamAttempt, { onDelete: 'CASCADE' })
+  @ManyToOne(() => ExamAttempt, { nullable: true, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'attempt_id' })
-  attempt!: ExamAttempt;
+  attempt?: ExamAttempt | null;
+
+  @Column({ name: 'practice_session_id', type: 'uuid', nullable: true })
+  practiceSessionId?: string | null = null;
+
+  @ManyToOne(() => AdaptivePracticeSession, { nullable: true, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'practice_session_id' })
+  practiceSession?: AdaptivePracticeSession | null;
 
   @Column({
     name: 'trigger_type',
