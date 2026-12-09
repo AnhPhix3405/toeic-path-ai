@@ -1,4 +1,9 @@
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { getMetadataArgsStorage } from 'typeorm';
+import { AdaptivePracticeItem } from '../../adaptive-practice/entities/adaptive-practice-item.entity';
+import { AdaptivePracticeSession } from '../../adaptive-practice/entities/adaptive-practice-session.entity';
+import { RoadmapItem } from '../../study-roadmap/entities/roadmap-item.entity';
+import { StudyRoadmap } from '../../study-roadmap/entities/study-roadmap.entity';
 import { CompetencyLevel } from '../enums/competency-level.enum';
 import { CompetencyTriggerType } from '../enums/competency-trigger-type.enum';
 import { DecimalToNumberTransformer } from '../transformers/decimal-to-number.transformer';
@@ -169,5 +174,24 @@ describe('Competency Enums, Entities & Module', () => {
       return undefined;
     });
     expect(importedNames).not.toContain('ExamAttemptsModule');
+  });
+
+  it('registers transitive Sprint 9 entities in TypeOrmModule.forFeature so autoLoadEntities resolves CompetencyUpdateLog#practiceSession at boot', () => {
+    const imports = (Reflect.getMetadata('imports', CompetencyModule) as unknown[]) ?? [];
+    const typeOrmFeatureImport = imports.find(
+      (m): m is { providers?: Array<{ provide?: unknown }> } =>
+        typeof m === 'object' && m !== null && 'providers' in m && Array.isArray(m.providers),
+    );
+    const providerTokens = (typeOrmFeatureImport?.providers ?? []).map((p) => p.provide);
+
+    expect(providerTokens).toEqual(
+      expect.arrayContaining([
+        getRepositoryToken(CompetencyUpdateLog),
+        getRepositoryToken(AdaptivePracticeSession),
+        getRepositoryToken(AdaptivePracticeItem),
+        getRepositoryToken(RoadmapItem),
+        getRepositoryToken(StudyRoadmap),
+      ]),
+    );
   });
 });
