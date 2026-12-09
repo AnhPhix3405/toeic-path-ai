@@ -1,4 +1,8 @@
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { AdaptivePracticeItem } from '../../adaptive-practice/entities/adaptive-practice-item.entity';
+import { AdaptivePracticeSession } from '../../adaptive-practice/entities/adaptive-practice-session.entity';
+import { AdaptivePracticeMode } from '../../adaptive-practice/enums/adaptive-practice-mode.enum';
+import { AdaptivePracticeStatus } from '../../adaptive-practice/enums/adaptive-practice-status.enum';
 import { ExamAttempt } from '../../exam-attempts/entities/exam-attempt.entity';
 import { ExamAttemptAnswer } from '../../exam-attempts/entities/exam-attempt-answer.entity';
 import { ExamAttemptSnapshot } from '../../exam-attempts/entities/exam-attempt-snapshot.entity';
@@ -19,6 +23,7 @@ import { CompetencyLevel } from '../enums/competency-level.enum';
 import { CompetencyTriggerType } from '../enums/competency-trigger-type.enum';
 import { CompetencyCalculatorService } from './competency-calculator.service';
 import { CompetencyProfileService } from './competency-profile.service';
+import { CompetencyPracticeCompletedHandler } from '../handlers/competency-practice-completed.handler';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const ATTEMPT_1_ID = '22222222-2222-4222-8222-222222222221';
@@ -56,6 +61,7 @@ describe('CompetencyProfileService', () => {
   let mockSkillCompRepo: { find: jest.Mock };
   let mockLogRepo: { createQueryBuilder: jest.Mock };
   let mockAttemptRepo: { findOne: jest.Mock; createQueryBuilder: jest.Mock };
+  let mockPracticeSessionRepo: { findOne: jest.Mock };
 
   beforeEach(() => {
     calculator = new CompetencyCalculatorService();
@@ -82,6 +88,9 @@ describe('CompetencyProfileService', () => {
       findOne: jest.fn(),
       createQueryBuilder: jest.fn(),
     };
+    mockPracticeSessionRepo = {
+      findOne: jest.fn(),
+    };
 
     service = new CompetencyProfileService(
       mockDataSource as unknown as DataSource,
@@ -91,6 +100,7 @@ describe('CompetencyProfileService', () => {
       mockSkillCompRepo as unknown as Repository<StudentSkillCompetency>,
       mockLogRepo as unknown as Repository<CompetencyUpdateLog>,
       mockAttemptRepo as unknown as Repository<ExamAttempt>,
+      mockPracticeSessionRepo as unknown as Repository<AdaptivePracticeSession>,
     );
   });
 
@@ -732,5 +742,185 @@ describe('CompetencyProfileService', () => {
       estimatedTotalScore: null,
     });
     expect(mockAttemptRepo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  describe('processCompletedPracticeSession (UC31 adaptive_practice_update)', () => {
+    const SESSION_ID = '88888888-8888-4888-8888-888888888881';
+
+    it('returns null (no-op) when session is missing, not completed, or answeredCount === 0 (BR32.2)', async () => {
+      mockPracticeSessionRepo.findOne.mockResolvedValueOnce(null);
+      await expect(service.processCompletedPracticeSession(SESSION_ID)).resolves.toBeNull();
+
+      mockPracticeSessionRepo.findOne.mockResolvedValueOnce({
+        id: SESSION_ID,
+        userId: USER_ID,
+        status: AdaptivePracticeStatus.IN_PROGRESS,
+        answeredCount: 5,
+      });
+      await expect(service.processCompletedPracticeSession(SESSION_ID)).resolves.toBeNull();
+
+      mockPracticeSessionRepo.findOne.mockResolvedValueOnce({
+        id: SESSION_ID,
+        userId: USER_ID,
+        status: AdaptivePracticeStatus.COMPLETED,
+        answeredCount: 0,
+      });
+      await expect(service.processCompletedPracticeSession(SESSION_ID)).resolves.toBeNull();
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('initializes cold profile without touching initializedFromAttemptId/lastProcessedAttemptId/totalAttemptsProcessed and writes XOR log', async () => {
+      const completedAt = new Date('2026-04-10T10:00:00.000Z');
+      const session = {
+        id: SESSION_ID,
+        userId: USER_ID,
+        status: AdaptivePracticeStatus.COMPLETED,
+        totalQuestions: 2,
+        answeredCount: 2,
+        completedAt,
+      } as AdaptivePracticeSession;
+      mockPracticeSessionRepo.findOne.mockResolvedValueOnce(session);
+
+      const lockedProfile: StudentCompetencyProfile = {
+        id: 'prof-1',
+        userId: USER_ID,
+        isInitialized: false,
+        initializedAt: null,
+        initializedFromAttemptId: null,
+        lastProcessedAttemptId: null,
+        estimatedListeningScore: null,
+        estimatedReadingScore: null,
+        estimatedTotalScore: null,
+        overallMastery: 0,
+        overallConfidence: 0,
+        totalAttemptsProcessed: 0,
+        totalQuestionsEvaluated: 0,
+        version: 1,
+      } as StudentCompetencyProfile;
+
+      mockManager.findOne
+        .mockResolvedValueOnce(lockedProfile) // locked profile
+        .mockResolvedValueOnce(session) // post-lock session
+        .mockResolvedValueOnce(null); // existingLog by practiceSessionId
+
+      mockManager.find
+        .mockResolvedValueOnce([
+          {
+            id: 'item-1',
+            sessionId: SESSION_ID,
+            questionId: 'q-1',
+            partNumber: 5,
+            selectedOptionId: 'opt-a',
+            isCorrect: true,
+            timeSpentSeconds: 20,
+          },
+          {
+            id: 'item-2',
+            sessionId: SESSION_ID,
+            questionId: 'q-2',
+            partNumber: 5,
+            selectedOptionId: 'opt-b',
+            isCorrect: false,
+            timeSpentSeconds: 30,
+          },
+        ] as AdaptivePracticeItem[])
+        .mockResolvedValueOnce(buildSevenToeicParts())
+        .mockResolvedValueOnce([
+          {
+            id: 'q-1',
+            difficulty: QuestionDifficulty.MEDIUM,
+            part: { partNumber: 5 },
+            skills: [{ id: SKILL_GRAMMAR_ID } as Skill],
+          },
+          {
+            id: 'q-2',
+            difficulty: QuestionDifficulty.HARD,
+            part: { partNumber: 5 },
+            skills: [{ id: SKILL_GRAMMAR_ID } as Skill],
+          },
+        ] as Question[])
+        .mockResolvedValueOnce([]) // existingParts
+        .mockResolvedValueOnce([]); // existingSkills
+
+      const result = await service.processCompletedPracticeSession(SESSION_ID);
+
+      expect(result).not.toBeNull();
+      expect(lockedProfile.isInitialized).toBe(true);
+      expect(lockedProfile.initializedFromAttemptId).toBeNull();
+      expect(lockedProfile.lastProcessedAttemptId).toBeNull();
+      expect(lockedProfile.totalAttemptsProcessed).toBe(0);
+      expect(lockedProfile.totalQuestionsEvaluated).toBe(2);
+      expect(lockedProfile.version).toBe(1);
+
+      const savedLogCall = mockManager.save.mock.calls.find(
+        ([entity]) => entity === CompetencyUpdateLog,
+      );
+      expect(savedLogCall?.[1]).toMatchObject({
+        userId: USER_ID,
+        attemptId: null,
+        practiceSessionId: SESSION_ID,
+        triggerType: CompetencyTriggerType.ADAPTIVE_PRACTICE_UPDATE,
+      });
+    });
+
+    it('returns null (safe no-op) on duplicate practice_session_id or outer PG 23505 UQ_competency_logs_practice_session_id', async () => {
+      const session = {
+        id: SESSION_ID,
+        userId: USER_ID,
+        status: AdaptivePracticeStatus.COMPLETED,
+        totalQuestions: 5,
+        answeredCount: 5,
+        completedAt: new Date(),
+      } as AdaptivePracticeSession;
+      mockPracticeSessionRepo.findOne.mockResolvedValue(session);
+
+      mockManager.findOne
+        .mockResolvedValueOnce({ userId: USER_ID, isInitialized: true })
+        .mockResolvedValueOnce(session)
+        .mockResolvedValueOnce({ id: 'existing-log' });
+
+      await expect(service.processCompletedPracticeSession(SESSION_ID)).resolves.toBeNull();
+
+      mockDataSource.transaction.mockRejectedValueOnce({
+        driverError: { code: '23505', constraint: 'UQ_competency_logs_practice_session_id' },
+      });
+      await expect(service.processCompletedPracticeSession(SESSION_ID)).resolves.toBeNull();
+    });
+
+    it('CompetencyPracticeCompletedHandler delegates to processCompletedPracticeSession', async () => {
+      const mockService = {
+        processCompletedPracticeSession: jest.fn().mockResolvedValue({
+          beforeEstimatedTotalScore: 500,
+          afterEstimatedTotalScore: 515,
+          scoreDelta: 15,
+          beforeOverallMastery: 0.5,
+          afterOverallMastery: 0.52,
+          deltaSummary: [],
+        }),
+      };
+      const handler = new CompetencyPracticeCompletedHandler(
+        mockService as unknown as CompetencyProfileService,
+      );
+
+      expect(handler.name).toBe('competency');
+      const res = await handler.handle({
+        sessionId: SESSION_ID,
+        userId: USER_ID,
+        mode: AdaptivePracticeMode.DAILY_RECOMMENDED,
+        totalQuestions: 5,
+        answeredCount: 5,
+        correctCount: 4,
+        wrongCount: 1,
+        skippedCount: 0,
+        accuracyPercentage: 80,
+        durationSpentSeconds: 100,
+        roadmapItemId: null,
+        completedAt: new Date(),
+        items: [],
+      });
+
+      expect(mockService.processCompletedPracticeSession).toHaveBeenCalledWith(SESSION_ID);
+      expect(res).toMatchObject({ scoreDelta: 15 });
+    });
   });
 });

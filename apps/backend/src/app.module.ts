@@ -33,6 +33,8 @@ import { QuestionReportsModule } from './modules/question-reports/question-repor
 import { LearningGoalsModule } from './modules/learning-goals/learning-goals.module';
 import { CompetencyModule } from './modules/competency/competency.module';
 import { PlacementTestsModule } from './modules/placement-tests/placement-tests.module';
+import { LearningActivityModule } from './modules/learning-activity/learning-activity.module';
+import { AdaptivePracticeModule } from './modules/adaptive-practice/adaptive-practice.module';
 
 @Module({
   imports: [
@@ -98,6 +100,8 @@ import { PlacementTestsModule } from './modules/placement-tests/placement-tests.
     LearningGoalsModule,
     CompetencyModule,
     PlacementTestsModule,
+    LearningActivityModule,
+    AdaptivePracticeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

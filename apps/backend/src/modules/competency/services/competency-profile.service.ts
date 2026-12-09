@@ -1,6 +1,9 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { AdaptivePracticeItem } from '../../adaptive-practice/entities/adaptive-practice-item.entity';
+import { AdaptivePracticeSession } from '../../adaptive-practice/entities/adaptive-practice-session.entity';
+import { AdaptivePracticeStatus } from '../../adaptive-practice/enums/adaptive-practice-status.enum';
 import { ExamAttemptAnswer } from '../../exam-attempts/entities/exam-attempt-answer.entity';
 import { ExamAttemptSnapshot } from '../../exam-attempts/entities/exam-attempt-snapshot.entity';
 import { ExamAttempt } from '../../exam-attempts/entities/exam-attempt.entity';
@@ -55,7 +58,17 @@ export interface ProfileSummaryForGoals {
   estimatedTotalScore: number | null;
 }
 
+export interface CompetencyPracticeDeltaResult {
+  beforeEstimatedTotalScore: number | null;
+  afterEstimatedTotalScore: number | null;
+  scoreDelta: number | null;
+  beforeOverallMastery: number;
+  afterOverallMastery: number;
+  deltaSummary: CompetencyDeltaSummaryItem[];
+}
+
 const LOG_UNIQUE_CONSTRAINT = 'UQ_competency_logs_attempt_id';
+const PRACTICE_LOG_UNIQUE_CONSTRAINT = 'UQ_competency_logs_practice_session_id';
 
 @Injectable()
 export class CompetencyProfileService {
@@ -74,6 +87,8 @@ export class CompetencyProfileService {
     private readonly logRepo: Repository<CompetencyUpdateLog>,
     @InjectRepository(ExamAttempt)
     private readonly attemptRepo: Repository<ExamAttempt>,
+    @InjectRepository(AdaptivePracticeSession)
+    private readonly practiceSessionRepo?: Repository<AdaptivePracticeSession>,
   ) {}
 
   /**
@@ -239,214 +254,24 @@ export class CompetencyProfileService {
           }
         }
 
-        const wasInitialized = lockedProfile.isInitialized;
-        const beforeOverallMastery = wasInitialized
-          ? lockedProfile.overallMastery
-          : BAYESIAN_PRIOR_MEAN;
-        const beforeEstimatedTotalScore = wasInitialized
-          ? (lockedProfile.estimatedTotalScore ?? null)
-          : null;
         const practicedAt = attempt.submittedAt ?? attempt.gradedAt ?? new Date();
-
         const examType = exam?.type ?? (snapshot.examMetadata?.type as ExamType | undefined);
-        const triggerType = !wasInitialized
+        const triggerType = !lockedProfile.isInitialized
           ? examType === ExamType.PLACEMENT_TEST
             ? CompetencyTriggerType.PLACEMENT_INIT
             : CompetencyTriggerType.IMPLICIT_INIT
           : CompetencyTriggerType.ATTEMPT_UPDATE;
 
-        const toeicPartByNumber = new Map<number, ToeicPart>();
-        for (const tp of toeicParts) {
-          toeicPartByNumber.set(tp.partNumber, tp);
-        }
-
-        const existingParts = await manager.find(StudentPartCompetency, {
-          where: { userId: attempt.userId },
-        });
-        const existingPartByNumber = new Map<number, StudentPartCompetency>();
-        for (const ep of existingParts) {
-          existingPartByNumber.set(ep.partNumber, ep);
-        }
-
-        const allSevenParts: StudentPartCompetency[] = [];
-        const partsToSave: StudentPartCompetency[] = [];
-        const deltaSummary: CompetencyDeltaSummaryItem[] = [];
-
-        for (const partNumber of TOEIC_PART_NUMBERS) {
-          const toeicPart = toeicPartByNumber.get(partNumber);
-          if (!toeicPart) {
-            continue;
-          }
-
-          const existingPart = existingPartByNumber.get(partNumber);
-          const partEntity =
-            existingPart ??
-            manager.create(StudentPartCompetency, {
-              userId: attempt.userId,
-              partId: toeicPart.id,
-              partNumber,
-              masteryScore: BAYESIAN_PRIOR_MEAN,
-              confidenceScore: 0,
-              level: CompetencyLevel.DEVELOPING,
-              totalQuestions: 0,
-              correctCount: 0,
-              wrongCount: 0,
-              skippedCount: 0,
-              avgTimeSeconds: 0,
-              lastPracticedAt: null,
-            });
-
-          const acc = partAccumulators.get(partNumber);
-          const beforeMastery = existingPart ? existingPart.masteryScore : BAYESIAN_PRIOR_MEAN;
-
-          if (acc && acc.total > 0) {
-            const oldTotal = partEntity.totalQuestions;
-            const newTotal = oldTotal + acc.total;
-            const newMastery =
-              oldTotal === 0
-                ? this.calculator.calculateBayesianMastery(acc.correct, acc.total)
-                : this.calculator.calculateUpdatedMastery(beforeMastery, oldTotal, acc.outcomes);
-            const newConfidence = this.calculator.calculateConfidence(
-              newTotal,
-              PART_CONFIDENCE_TAU,
-            );
-            const newAvgTime = this.calculator.calculateAvgTimeSeconds(
-              partEntity.avgTimeSeconds,
-              oldTotal,
-              acc.totalTimeSeconds,
-              acc.total,
-            );
-            const newLevel = this.calculator.classifyLevel(newMastery, newConfidence);
-
-            partEntity.masteryScore = newMastery;
-            partEntity.confidenceScore = newConfidence;
-            partEntity.level = newLevel;
-            partEntity.totalQuestions = newTotal;
-            partEntity.correctCount += acc.correct;
-            partEntity.wrongCount += acc.wrong;
-            partEntity.skippedCount += acc.skipped;
-            partEntity.avgTimeSeconds = newAvgTime;
-            partEntity.lastPracticedAt = practicedAt;
-
-            deltaSummary.push({
-              partNumber,
-              beforeMastery,
-              afterMastery: newMastery,
-              delta: this.calculator.round4(newMastery - beforeMastery),
-            });
-            partsToSave.push(partEntity);
-          } else if (!existingPart) {
-            partsToSave.push(partEntity);
-          }
-
-          allSevenParts.push(partEntity);
-        }
-
-        if (partsToSave.length > 0) {
-          await manager.save(StudentPartCompetency, partsToSave);
-        }
-
-        const touchedSkillIds = Array.from(skillAccumulators.keys());
-        if (touchedSkillIds.length > 0) {
-          const existingSkills = await manager.find(StudentSkillCompetency, {
-            where: { userId: attempt.userId, skillId: In(touchedSkillIds) },
-          });
-          const existingSkillById = new Map<string, StudentSkillCompetency>();
-          for (const es of existingSkills) {
-            existingSkillById.set(es.skillId, es);
-          }
-
-          const skillsToSave: StudentSkillCompetency[] = [];
-          for (const [skillId, acc] of skillAccumulators.entries()) {
-            const existingSkill = existingSkillById.get(skillId);
-            const skillEntity =
-              existingSkill ??
-              manager.create(StudentSkillCompetency, {
-                userId: attempt.userId,
-                skillId,
-                masteryScore: BAYESIAN_PRIOR_MEAN,
-                confidenceScore: 0,
-                level: CompetencyLevel.DEVELOPING,
-                totalQuestions: 0,
-                correctCount: 0,
-                wrongCount: 0,
-                skippedCount: 0,
-                avgTimeSeconds: 0,
-                lastPracticedAt: null,
-              });
-
-            const oldTotal = skillEntity.totalQuestions;
-            const newTotal = oldTotal + acc.total;
-            const newMastery =
-              oldTotal === 0
-                ? this.calculator.calculateBayesianMastery(acc.correct, acc.total)
-                : this.calculator.calculateUpdatedMastery(
-                    skillEntity.masteryScore,
-                    oldTotal,
-                    acc.outcomes,
-                  );
-            const newConfidence = this.calculator.calculateConfidence(
-              newTotal,
-              SKILL_CONFIDENCE_TAU,
-            );
-            const newAvgTime = this.calculator.calculateAvgTimeSeconds(
-              skillEntity.avgTimeSeconds,
-              oldTotal,
-              acc.totalTimeSeconds,
-              acc.total,
-            );
-            const newLevel = this.calculator.classifyLevel(newMastery, newConfidence);
-
-            skillEntity.masteryScore = newMastery;
-            skillEntity.confidenceScore = newConfidence;
-            skillEntity.level = newLevel;
-            skillEntity.totalQuestions = newTotal;
-            skillEntity.correctCount += acc.correct;
-            skillEntity.wrongCount += acc.wrong;
-            skillEntity.skippedCount += acc.skipped;
-            skillEntity.avgTimeSeconds = newAvgTime;
-            skillEntity.lastPracticedAt = practicedAt;
-
-            skillsToSave.push(skillEntity);
-          }
-
-          await manager.save(StudentSkillCompetency, skillsToSave);
-        }
-
-        const overall = this.calculator.calculateOverallAndEtsScores(allSevenParts);
-        const evaluatedCount = snapshot.shuffledQuestions.length;
-
-        if (!wasInitialized) {
-          lockedProfile.isInitialized = true;
-          lockedProfile.initializedFromAttemptId = attempt.id;
-          lockedProfile.initializedAt = practicedAt;
-          lockedProfile.version = 1;
-        } else {
-          lockedProfile.version += 1;
-        }
-
-        lockedProfile.lastProcessedAttemptId = attempt.id;
-        lockedProfile.estimatedListeningScore = overall.estimatedListeningScore;
-        lockedProfile.estimatedReadingScore = overall.estimatedReadingScore;
-        lockedProfile.estimatedTotalScore = overall.estimatedTotalScore;
-        lockedProfile.overallMastery = overall.overallMastery;
-        lockedProfile.overallConfidence = overall.overallConfidence;
-        lockedProfile.totalAttemptsProcessed += 1;
-        lockedProfile.totalQuestionsEvaluated += evaluatedCount;
-
-        await manager.save(StudentCompetencyProfile, lockedProfile);
-
-        const logEntity = manager.create(CompetencyUpdateLog, {
+        await this.applyOutcomesAndSaveCompetency(manager, lockedProfile, {
           userId: attempt.userId,
-          attemptId: attempt.id,
+          toeicParts,
+          partAccumulators,
+          skillAccumulators,
+          evaluatedCount: snapshot.shuffledQuestions.length,
+          practicedAt,
           triggerType,
-          beforeEstimatedTotalScore,
-          afterEstimatedTotalScore: overall.estimatedTotalScore,
-          beforeOverallMastery,
-          afterOverallMastery: overall.overallMastery,
-          deltaSummary,
+          source: { type: 'attempt', attemptId: attempt.id },
         });
-        await manager.save(CompetencyUpdateLog, logEntity);
 
         return true;
       });
@@ -458,6 +283,397 @@ export class CompetencyProfileService {
       }
       throw error;
     }
+  }
+
+  async processCompletedPracticeSession(
+    sessionId: string,
+  ): Promise<CompetencyPracticeDeltaResult | null> {
+    if (!this.practiceSessionRepo) {
+      return null;
+    }
+
+    const preCheckSession = await this.practiceSessionRepo.findOne({
+      where: { id: sessionId },
+    });
+
+    if (
+      !preCheckSession ||
+      preCheckSession.status !== AdaptivePracticeStatus.COMPLETED ||
+      preCheckSession.answeredCount <= 0
+    ) {
+      return null;
+    }
+
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await manager.query(
+          `INSERT INTO "student_competency_profiles" ("user_id", "is_initialized")
+           VALUES ($1, false)
+           ON CONFLICT ("user_id") DO NOTHING`,
+          [preCheckSession.userId],
+        );
+
+        const lockedProfile = await manager.findOne(StudentCompetencyProfile, {
+          where: { userId: preCheckSession.userId },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!lockedProfile) {
+          throw new InternalServerErrorException(
+            `Unable to lock competency profile for user ${preCheckSession.userId}`,
+          );
+        }
+
+        const session = await manager.findOne(AdaptivePracticeSession, {
+          where: { id: sessionId },
+        });
+        if (
+          !session ||
+          session.status !== AdaptivePracticeStatus.COMPLETED ||
+          session.answeredCount <= 0
+        ) {
+          return null;
+        }
+
+        const existingLog = await manager.findOne(CompetencyUpdateLog, {
+          where: { practiceSessionId: session.id },
+          select: { id: true },
+        });
+        if (existingLog) {
+          return null;
+        }
+
+        const [items, toeicParts] = await Promise.all([
+          manager.find(AdaptivePracticeItem, { where: { sessionId: session.id } }),
+          manager.find(ToeicPart, { order: { partNumber: 'ASC' } }),
+        ]);
+
+        if (items.length === 0) {
+          return null;
+        }
+
+        const questionIds = items.map((item) => item.questionId);
+        // Never filter questions by status so updated/archived questions remain scoreable
+        const questions = await manager.find(Question, {
+          where: { id: In(questionIds) },
+          relations: { skills: true, part: true },
+        });
+        const questionById = new Map<string, Question>();
+        for (const question of questions) {
+          questionById.set(question.id, question);
+        }
+
+        const partAccumulators = new Map<number, CompetencyBucketAccumulator>();
+        const skillAccumulators = new Map<string, CompetencyBucketAccumulator>();
+
+        for (const item of items) {
+          const question = questionById.get(item.questionId);
+          const partNumber = Number(item.partNumber ?? question?.part?.partNumber ?? 0);
+          const timeSpentSeconds = Math.max(0, Number(item.timeSpentSeconds ?? 0));
+
+          const outcome: 'correct' | 'wrong' | 'skipped' =
+            item.selectedOptionId == null
+              ? 'skipped'
+              : item.isCorrect === true
+                ? 'correct'
+                : 'wrong';
+
+          const weightedOutcome: WeightedQuestionOutcome = {
+            isCorrect: outcome === 'correct',
+            difficulty: question?.difficulty ?? null,
+          };
+
+          if (partNumber >= 1 && partNumber <= 7) {
+            this.accumulateOutcome(
+              partAccumulators,
+              partNumber,
+              outcome,
+              timeSpentSeconds,
+              weightedOutcome,
+            );
+          }
+
+          if (question && Array.isArray(question.skills) && question.skills.length > 0) {
+            const seenSkillIds = new Set<string>();
+            for (const skill of question.skills) {
+              if (!skill?.id || seenSkillIds.has(skill.id)) {
+                continue;
+              }
+              seenSkillIds.add(skill.id);
+              this.accumulateOutcome(
+                skillAccumulators,
+                skill.id,
+                outcome,
+                timeSpentSeconds,
+                weightedOutcome,
+              );
+            }
+          }
+        }
+
+        const practicedAt = session.completedAt ?? new Date();
+        return this.applyOutcomesAndSaveCompetency(manager, lockedProfile, {
+          userId: session.userId,
+          toeicParts,
+          partAccumulators,
+          skillAccumulators,
+          evaluatedCount: session.totalQuestions,
+          practicedAt,
+          triggerType: CompetencyTriggerType.ADAPTIVE_PRACTICE_UPDATE,
+          source: { type: 'practice', sessionId: session.id },
+        });
+      });
+    } catch (error: unknown) {
+      const driverError = (error as { driverError?: { code?: string; constraint?: string } } | null)
+        ?.driverError;
+      if (
+        driverError?.code === '23505' &&
+        driverError?.constraint === PRACTICE_LOG_UNIQUE_CONSTRAINT
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private async applyOutcomesAndSaveCompetency(
+    manager: EntityManager,
+    lockedProfile: StudentCompetencyProfile,
+    params: {
+      userId: string;
+      toeicParts: ToeicPart[];
+      partAccumulators: Map<number, CompetencyBucketAccumulator>;
+      skillAccumulators: Map<string, CompetencyBucketAccumulator>;
+      evaluatedCount: number;
+      practicedAt: Date;
+      triggerType: CompetencyTriggerType;
+      source: { type: 'attempt'; attemptId: string } | { type: 'practice'; sessionId: string };
+    },
+  ): Promise<CompetencyPracticeDeltaResult> {
+    const {
+      userId,
+      toeicParts,
+      partAccumulators,
+      skillAccumulators,
+      evaluatedCount,
+      practicedAt,
+      triggerType,
+      source,
+    } = params;
+
+    const wasInitialized = lockedProfile.isInitialized;
+    const beforeOverallMastery = wasInitialized
+      ? lockedProfile.overallMastery
+      : BAYESIAN_PRIOR_MEAN;
+    const beforeEstimatedTotalScore = wasInitialized
+      ? (lockedProfile.estimatedTotalScore ?? null)
+      : null;
+
+    const toeicPartByNumber = new Map<number, ToeicPart>();
+    for (const tp of toeicParts) {
+      toeicPartByNumber.set(tp.partNumber, tp);
+    }
+
+    const existingParts = await manager.find(StudentPartCompetency, {
+      where: { userId },
+    });
+    const existingPartByNumber = new Map<number, StudentPartCompetency>();
+    for (const ep of existingParts) {
+      existingPartByNumber.set(ep.partNumber, ep);
+    }
+
+    const allSevenParts: StudentPartCompetency[] = [];
+    const partsToSave: StudentPartCompetency[] = [];
+    const deltaSummary: CompetencyDeltaSummaryItem[] = [];
+
+    for (const partNumber of TOEIC_PART_NUMBERS) {
+      const toeicPart = toeicPartByNumber.get(partNumber);
+      if (!toeicPart) {
+        continue;
+      }
+
+      const existingPart = existingPartByNumber.get(partNumber);
+      const partEntity =
+        existingPart ??
+        manager.create(StudentPartCompetency, {
+          userId,
+          partId: toeicPart.id,
+          partNumber,
+          masteryScore: BAYESIAN_PRIOR_MEAN,
+          confidenceScore: 0,
+          level: CompetencyLevel.DEVELOPING,
+          totalQuestions: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          skippedCount: 0,
+          avgTimeSeconds: 0,
+          lastPracticedAt: null,
+        });
+
+      const acc = partAccumulators.get(partNumber);
+      const beforeMastery = existingPart ? existingPart.masteryScore : BAYESIAN_PRIOR_MEAN;
+
+      if (acc && acc.total > 0) {
+        const oldTotal = partEntity.totalQuestions;
+        const newTotal = oldTotal + acc.total;
+        const newMastery =
+          oldTotal === 0
+            ? this.calculator.calculateBayesianMastery(acc.correct, acc.total)
+            : this.calculator.calculateUpdatedMastery(beforeMastery, oldTotal, acc.outcomes);
+        const newConfidence = this.calculator.calculateConfidence(newTotal, PART_CONFIDENCE_TAU);
+        const newAvgTime = this.calculator.calculateAvgTimeSeconds(
+          partEntity.avgTimeSeconds,
+          oldTotal,
+          acc.totalTimeSeconds,
+          acc.total,
+        );
+        const newLevel = this.calculator.classifyLevel(newMastery, newConfidence);
+
+        partEntity.masteryScore = newMastery;
+        partEntity.confidenceScore = newConfidence;
+        partEntity.level = newLevel;
+        partEntity.totalQuestions = newTotal;
+        partEntity.correctCount += acc.correct;
+        partEntity.wrongCount += acc.wrong;
+        partEntity.skippedCount += acc.skipped;
+        partEntity.avgTimeSeconds = newAvgTime;
+        partEntity.lastPracticedAt = practicedAt;
+
+        deltaSummary.push({
+          partNumber,
+          beforeMastery,
+          afterMastery: newMastery,
+          delta: this.calculator.round4(newMastery - beforeMastery),
+        });
+        partsToSave.push(partEntity);
+      } else if (!existingPart) {
+        partsToSave.push(partEntity);
+      }
+
+      allSevenParts.push(partEntity);
+    }
+
+    if (partsToSave.length > 0) {
+      await manager.save(StudentPartCompetency, partsToSave);
+    }
+
+    const touchedSkillIds = Array.from(skillAccumulators.keys());
+    if (touchedSkillIds.length > 0) {
+      const existingSkills = await manager.find(StudentSkillCompetency, {
+        where: { userId, skillId: In(touchedSkillIds) },
+      });
+      const existingSkillById = new Map<string, StudentSkillCompetency>();
+      for (const es of existingSkills) {
+        existingSkillById.set(es.skillId, es);
+      }
+
+      const skillsToSave: StudentSkillCompetency[] = [];
+      for (const [skillId, acc] of skillAccumulators.entries()) {
+        const existingSkill = existingSkillById.get(skillId);
+        const skillEntity =
+          existingSkill ??
+          manager.create(StudentSkillCompetency, {
+            userId,
+            skillId,
+            masteryScore: BAYESIAN_PRIOR_MEAN,
+            confidenceScore: 0,
+            level: CompetencyLevel.DEVELOPING,
+            totalQuestions: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            skippedCount: 0,
+            avgTimeSeconds: 0,
+            lastPracticedAt: null,
+          });
+
+        const oldTotal = skillEntity.totalQuestions;
+        const newTotal = oldTotal + acc.total;
+        const newMastery =
+          oldTotal === 0
+            ? this.calculator.calculateBayesianMastery(acc.correct, acc.total)
+            : this.calculator.calculateUpdatedMastery(
+                skillEntity.masteryScore,
+                oldTotal,
+                acc.outcomes,
+              );
+        const newConfidence = this.calculator.calculateConfidence(newTotal, SKILL_CONFIDENCE_TAU);
+        const newAvgTime = this.calculator.calculateAvgTimeSeconds(
+          skillEntity.avgTimeSeconds,
+          oldTotal,
+          acc.totalTimeSeconds,
+          acc.total,
+        );
+        const newLevel = this.calculator.classifyLevel(newMastery, newConfidence);
+
+        skillEntity.masteryScore = newMastery;
+        skillEntity.confidenceScore = newConfidence;
+        skillEntity.level = newLevel;
+        skillEntity.totalQuestions = newTotal;
+        skillEntity.correctCount += acc.correct;
+        skillEntity.wrongCount += acc.wrong;
+        skillEntity.skippedCount += acc.skipped;
+        skillEntity.avgTimeSeconds = newAvgTime;
+        skillEntity.lastPracticedAt = practicedAt;
+
+        skillsToSave.push(skillEntity);
+      }
+
+      await manager.save(StudentSkillCompetency, skillsToSave);
+    }
+
+    const overall = this.calculator.calculateOverallAndEtsScores(allSevenParts);
+
+    if (!wasInitialized) {
+      lockedProfile.isInitialized = true;
+      lockedProfile.initializedAt = practicedAt;
+      lockedProfile.version = 1;
+      if (source.type === 'attempt') {
+        lockedProfile.initializedFromAttemptId = source.attemptId;
+      }
+    } else {
+      lockedProfile.version += 1;
+    }
+
+    if (source.type === 'attempt') {
+      lockedProfile.lastProcessedAttemptId = source.attemptId;
+      lockedProfile.totalAttemptsProcessed += 1;
+    }
+
+    lockedProfile.estimatedListeningScore = overall.estimatedListeningScore;
+    lockedProfile.estimatedReadingScore = overall.estimatedReadingScore;
+    lockedProfile.estimatedTotalScore = overall.estimatedTotalScore;
+    lockedProfile.overallMastery = overall.overallMastery;
+    lockedProfile.overallConfidence = overall.overallConfidence;
+    lockedProfile.totalQuestionsEvaluated += evaluatedCount;
+
+    await manager.save(StudentCompetencyProfile, lockedProfile);
+
+    const logEntity = manager.create(CompetencyUpdateLog, {
+      userId,
+      attemptId: source.type === 'attempt' ? source.attemptId : null,
+      practiceSessionId: source.type === 'practice' ? source.sessionId : null,
+      triggerType,
+      beforeEstimatedTotalScore,
+      afterEstimatedTotalScore: overall.estimatedTotalScore,
+      beforeOverallMastery,
+      afterOverallMastery: overall.overallMastery,
+      deltaSummary,
+    });
+    await manager.save(CompetencyUpdateLog, logEntity);
+
+    const scoreDelta =
+      beforeEstimatedTotalScore !== null && overall.estimatedTotalScore !== null
+        ? overall.estimatedTotalScore - beforeEstimatedTotalScore
+        : null;
+
+    return {
+      beforeEstimatedTotalScore,
+      afterEstimatedTotalScore: overall.estimatedTotalScore,
+      scoreDelta,
+      beforeOverallMastery,
+      afterOverallMastery: overall.overallMastery,
+      deltaSummary,
+    };
   }
 
   async reconcileMissedAttempts(
