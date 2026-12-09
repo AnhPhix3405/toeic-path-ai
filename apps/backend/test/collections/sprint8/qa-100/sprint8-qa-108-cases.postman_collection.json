@@ -1,0 +1,4691 @@
+{
+  "info": {
+    "_postman_id": "f9a0b1c2-3d4e-4f5a-8b6c-901234567890",
+    "name": "TOEIC Path AI - Sprint 8 Full QA Suite (108 Test Cases - #200)",
+    "description": "Bộ kiểm thử tự động toàn diện 108 Test Cases phủ toàn bộ 6 APIs Sprint 8 (UC07, UC08, UC30, UC31) theo chuẩn Chuan_Testing.md (EP, BVA, Decision Table, State Transition, Pairwise, >=40% Negative Tests).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date();",
+          "function fmtUtc(d) {",
+          "  const y = d.getUTCFullYear();",
+          "  const m = String(d.getUTCMonth() + 1).padStart(2, '0');",
+          "  const day = String(d.getUTCDate()).padStart(2, '0');",
+          "  return `${y}-${m}-${day}`;",
+          "}",
+          "function addUtcDays(days) {",
+          "  return fmtUtc(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days)));",
+          "}",
+          "function addUtcYears(years, extraDays) {",
+          "  const ty = now.getUTCFullYear() + years;",
+          "  const tm = now.getUTCMonth();",
+          "  const maxDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();",
+          "  const day = Math.min(now.getUTCDate(), maxDay);",
+          "  return fmtUtc(new Date(Date.UTC(ty, tm, day + extraDays)));",
+          "}",
+          "pm.collectionVariables.set('validTargetExamDate', addUtcDays(60));",
+          "pm.collectionVariables.set('minValidExamDate', addUtcDays(7));",
+          "pm.collectionVariables.set('belowMinExamDate', addUtcDays(6));",
+          "pm.collectionVariables.set('maxValidExamDate', addUtcYears(3, 0));",
+          "pm.collectionVariables.set('aboveMaxExamDate', addUtcYears(3, 1));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "student1Email",
+      "value": "spr8.student1@example.com",
+      "type": "string"
+    },
+    {
+      "key": "student2Email",
+      "value": "spr8.student2@example.com",
+      "type": "string"
+    },
+    {
+      "key": "teacherEmail",
+      "value": "spr8.teacher@example.com",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "spr8.admin@example.com",
+      "type": "string"
+    },
+    {
+      "key": "testPassword",
+      "value": "Password123!",
+      "type": "string"
+    },
+    {
+      "key": "student1Token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2Token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "placementExamId",
+      "value": "e0000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "fullExamId",
+      "value": "e0000000-0000-4000-8000-000000000002",
+      "type": "string"
+    },
+    {
+      "key": "pq1Id",
+      "value": "e0000000-0000-4000-8000-000000000011",
+      "type": "string"
+    },
+    {
+      "key": "pq1OptCorrect",
+      "value": "e0000000-0000-4000-8000-000000000111",
+      "type": "string"
+    },
+    {
+      "key": "pq2Id",
+      "value": "e0000000-0000-4000-8000-000000000012",
+      "type": "string"
+    },
+    {
+      "key": "pq2OptCorrect",
+      "value": "e0000000-0000-4000-8000-000000000121",
+      "type": "string"
+    },
+    {
+      "key": "pq3Id",
+      "value": "e0000000-0000-4000-8000-000000000013",
+      "type": "string"
+    },
+    {
+      "key": "pq3OptWrong",
+      "value": "e0000000-0000-4000-8000-000000000132",
+      "type": "string"
+    },
+    {
+      "key": "fq1Id",
+      "value": "e0000000-0000-4000-8000-000000000021",
+      "type": "string"
+    },
+    {
+      "key": "fq1OptCorrect",
+      "value": "e0000000-0000-4000-8000-000000000211",
+      "type": "string"
+    },
+    {
+      "key": "fq2Id",
+      "value": "e0000000-0000-4000-8000-000000000022",
+      "type": "string"
+    },
+    {
+      "key": "fq2OptCorrect",
+      "value": "e0000000-0000-4000-8000-000000000221",
+      "type": "string"
+    },
+    {
+      "key": "validTargetExamDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "minValidExamDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "belowMinExamDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "maxValidExamDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aboveMaxExamDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "placementAttemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "retakeAttemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "part5AttemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2ConflictAttemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2ImplicitAttemptId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "listeningScoreAfterPlacement",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "estimatedTotalAfterPlacement",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "historyPage1Id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Auth & Actor Token Setup",
+      "item": [
+        {
+          "name": "TC-S8-001 | Đăng nhập Student 1 lấy JWT",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student1Email}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 1 login 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student1Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-002 | Đăng nhập Student 2 lấy JWT",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student2Email}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 login 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student2Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-003 | Đăng nhập Teacher lấy JWT (kiểm thử RBAC 403)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{teacherEmail}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher login 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('teacherToken', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-004 | Đăng nhập Admin lấy JWT (kiểm thử RBAC 403)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin login 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('adminToken', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - UC07: GET /learning-goals/me (Initial State & Security)",
+      "item": [
+        {
+          "name": "TC-S8-005 | GET /learning-goals/me - Student 1 chưa có mục tiêu & chưa khởi tạo hồ sơ",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Flat uninitialized learning goal\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.hasGoal).to.eql(false);",
+                  "  pm.expect(r.goal).to.eql(null);",
+                  "  pm.expect(r.competencySummary).to.eql({ isInitialized: false, estimatedTotalScore: null });",
+                  "  pm.expect(r.derived).to.eql({ effectiveCurrentScore: null, scoreGap: null, daysRemaining: null, isTargetAchieved: false, shouldTakePlacementTest: true });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-006 | GET /learning-goals/me - Student 2 chưa có mục tiêu (cô lập đa người dùng)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 uninitialized goal\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.hasGoal).to.eql(false);",
+                  "  pm.expect(r.derived.shouldTakePlacementTest).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-007 | GET /learning-goals/me - Thiếu Authorization header -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-008 | GET /learning-goals/me - JWT không hợp lệ -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt.token"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-009 | GET /learning-goals/me - Sai tiền tố Bearer -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic dXNlcjpwYXNz"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Basic auth -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-010 | GET /learning-goals/me - RBAC Teacher bị chặn -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Teacher RBAC -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-011 | GET /learning-goals/me - RBAC Admin bị chặn -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin RBAC -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-012 | DELETE /learning-goals/me - Method không hỗ trợ -> 404",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unsupported DELETE -> 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-013 | POST /learning-goals/me - Method không hỗ trợ -> 404",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unsupported POST -> 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - UC07: PUT /learning-goals/me (BVA, EP, Full Replace & Validation)",
+      "item": [
+        {
+          "name": "TC-S8-014 | PUT /learning-goals/me - Tạo mới tối thiểu chỉ targetScore=700 (mặc định Full Replace, version=1)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create minimal goal version=1\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.hasGoal).to.eql(true);",
+                  "  pm.expect(r.goal.version).to.eql(1);",
+                  "  pm.expect(r.goal.currentScore).to.eql(null);",
+                  "  pm.expect(r.goal.targetExamDate).to.eql(null);",
+                  "  pm.expect(r.goal.dailyStudyMinutes).to.eql(45);",
+                  "  pm.expect(r.goal.weeklyStudyDays).to.eql(5);",
+                  "  pm.expect(r.goal.focusMode).to.eql('balanced');",
+                  "  pm.expect(r.derived.scoreGap).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-015 | PUT /learning-goals/me - Atomic Upsert lần 2 với đủ field tăng version=2",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":750,\"currentScore\":550,\"targetExamDate\":\"{{validTargetExamDate}}\",\"dailyStudyMinutes\":60,\"weeklyStudyDays\":6,\"focusMode\":\"listening\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Atomic upsert version=2\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.goal.version).to.eql(2);",
+                  "  pm.expect(r.derived.effectiveCurrentScore).to.eql(550);",
+                  "  pm.expect(r.derived.scoreGap).to.eql(200);",
+                  "  pm.expect(r.derived.daysRemaining).to.eql(60);",
+                  "  pm.expect(r.derived.isTargetAchieved).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-016 | PUT /learning-goals/me - BVA biên dưới targetScore=10",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore lower bound 10\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().goal.targetScore).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-017 | PUT /learning-goals/me - BVA biên trên targetScore=990",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":990}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore upper bound 990\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().goal.targetScore).to.eql(990);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-018 | PUT /learning-goals/me - BVA targetScore === currentScore (600 === 600)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":600,\"currentScore\":600}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Equal target and current score\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.derived.scoreGap).to.eql(0);",
+                  "  pm.expect(r.derived.isTargetAchieved).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-019 | PUT /learning-goals/me - BVA biên dưới dailyStudyMinutes=15 & weeklyStudyDays=1",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"dailyStudyMinutes\":15,\"weeklyStudyDays\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Min study minutes & days\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const g = pm.response.json().goal;",
+                  "  pm.expect(g.dailyStudyMinutes).to.eql(15);",
+                  "  pm.expect(g.weeklyStudyDays).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-020 | PUT /learning-goals/me - BVA biên trên dailyStudyMinutes=360 & weeklyStudyDays=7",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"dailyStudyMinutes\":360,\"weeklyStudyDays\":7}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Max study minutes & days\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const g = pm.response.json().goal;",
+                  "  pm.expect(g.dailyStudyMinutes).to.eql(360);",
+                  "  pm.expect(g.weeklyStudyDays).to.eql(7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-021 | PUT /learning-goals/me - Enum focusMode=reading",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"focusMode\":\"reading\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"focusMode reading\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().goal.focusMode).to.eql('reading');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-022 | PUT /learning-goals/me - BVA targetExamDate biên dưới chính xác todayUTC + 7 ngày",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"{{minValidExamDate}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetExamDate +7d bound\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().derived.daysRemaining).to.eql(7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-023 | PUT /learning-goals/me - BVA targetExamDate biên trên chính xác todayUTC + 3 năm",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"{{maxValidExamDate}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetExamDate +3y bound\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().goal.targetExamDate).to.eql(pm.collectionVariables.get('maxValidExamDate'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-024 | PUT /learning-goals/me - Full Replace reset toàn bộ trường tùy chọn về null/mặc định",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":null,\"targetExamDate\":null,\"dailyStudyMinutes\":null,\"weeklyStudyDays\":null,\"focusMode\":null}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Full replace explicit null reset\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const g = pm.response.json().goal;",
+                  "  pm.expect(g.currentScore).to.eql(null);",
+                  "  pm.expect(g.targetExamDate).to.eql(null);",
+                  "  pm.expect(g.dailyStudyMinutes).to.eql(45);",
+                  "  pm.expect(g.weeklyStudyDays).to.eql(5);",
+                  "  pm.expect(g.focusMode).to.eql('balanced');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-025 | PUT /learning-goals/me - BVA currentScore biên dưới 10 với targetScore=700",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"currentScore lower bound 10\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().derived.scoreGap).to.eql(690);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-026 | PUT /learning-goals/me - BVA currentScore biên trên 990 với targetScore=990",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":990,\"currentScore\":990}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"currentScore upper bound 990\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().derived.isTargetAchieved).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-027 | PUT /learning-goals/me - Thiết lập lại mục tiêu chuẩn (700, currentScore=null, +60d) cho Flow Placement",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":null,\"targetExamDate\":\"{{validTargetExamDate}}\",\"dailyStudyMinutes\":45,\"weeklyStudyDays\":5,\"focusMode\":\"balanced\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Restore clean goal for placement flow\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.goal.currentScore).to.eql(null);",
+                  "  pm.expect(r.goal.targetScore).to.eql(700);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-028 | PUT /learning-goals/me - BVA targetScore=5 (dưới biên 10) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore=5 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-029 | PUT /learning-goals/me - BVA targetScore=995 (trên biên 990) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":995}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore=995 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-030 | PUT /learning-goals/me - targetScore=653 (không chia hết cho 5) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":653}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore=653 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-031 | PUT /learning-goals/me - targetScore=650.5 (số thập phân) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":650.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore=650.5 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-032 | PUT /learning-goals/me - targetScore=-100 (số âm) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":-100}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore=-100 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-033 | PUT /learning-goals/me - Thiếu trường bắt buộc targetScore ({}) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing targetScore -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-034 | PUT /learning-goals/me - BVA currentScore=5 (dưới biên 10) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"currentScore=5 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-035 | PUT /learning-goals/me - BVA currentScore=995 (trên biên 990) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":990,\"currentScore\":995}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"currentScore=995 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-036 | PUT /learning-goals/me - currentScore=552 (không chia hết 5) -> 400 ERR_INVALID_TOEIC_SCORE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"currentScore\":552}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"currentScore=552 -> ERR_INVALID_TOEIC_SCORE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TOEIC_SCORE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-037 | PUT /learning-goals/me - targetScore < currentScore (600 < 650) -> 400 ERR_TARGET_SCORE_BELOW_CURRENT",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":600,\"currentScore\":650}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"targetScore < currentScore -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_TARGET_SCORE_BELOW_CURRENT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-038 | PUT /learning-goals/me - Ngày lịch ảo 2026-02-30 -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2026-02-30\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"2026-02-30 -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-039 | PUT /learning-goals/me - Ngày nhuận không hợp lệ 2025-02-29 -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2025-02-29\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"2025-02-29 -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-040 | PUT /learning-goals/me - Ngày lịch ảo 2026-04-31 -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2026-04-31\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"2026-04-31 -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-041 | PUT /learning-goals/me - Sai định dạng ngày DD-MM-YYYY -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"30-06-2027\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"DD-MM-YYYY -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-042 | PUT /learning-goals/me - targetExamDate chuỗi rỗng \"\" -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Empty date string -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-043 | PUT /learning-goals/me - BVA targetExamDate sát dưới biên (todayUTC + 6 ngày) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"{{belowMinExamDate}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"+6d -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-044 | PUT /learning-goals/me - BVA targetExamDate sát trên biên (todayUTC + 3 năm + 1 ngày) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"{{aboveMaxExamDate}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"+3y+1d -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-045 | PUT /learning-goals/me - BVA dailyStudyMinutes=14 (dưới biên 15) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"dailyStudyMinutes\":14}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"dailyStudyMinutes=14 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-046 | PUT /learning-goals/me - BVA dailyStudyMinutes=361 (trên biên 360) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"dailyStudyMinutes\":361}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"dailyStudyMinutes=361 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-047 | PUT /learning-goals/me - BVA weeklyStudyDays=0 (dưới biên 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"weeklyStudyDays\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"weeklyStudyDays=0 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-048 | PUT /learning-goals/me - BVA weeklyStudyDays=8 (trên biên 7) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"weeklyStudyDays\":8}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"weeklyStudyDays=8 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-049 | PUT /learning-goals/me - Enum focusMode không hợp lệ (\"speaking\") -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"focusMode\":\"speaking\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid focusMode -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-050 | PUT /learning-goals/me - Trường thừa ngoài whitelist (forbidNonWhitelisted) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"unknownField\":\"hack\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Non-whitelisted field -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-051 | PUT /learning-goals/me - RBAC Teacher bị chặn -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PUT goal Teacher -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-052 | PUT /learning-goals/me - Thiếu JWT -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PUT goal No JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - UC08: Placement Tests (/status & /start)",
+      "item": [
+        {
+          "name": "TC-S8-053 | GET /placement-tests/status - Student 1 chưa làm bài đầu vào, có availableExams & Zero Answer Leakage",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Initial placement status + zero leakage\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.hasCompletedPlacement).to.eql(false);",
+                  "  pm.expect(r.latestPlacementResult).to.eql(null);",
+                  "  pm.expect(r.inProgressAttempt).to.eql(null);",
+                  "  const ex = r.availableExams.find(e => e.id === pm.collectionVariables.get('placementExamId'));",
+                  "  pm.expect(ex).to.be.an('object');",
+                  "  pm.expect(ex.totalQuestions).to.eql(4);",
+                  "  pm.expect(ex.remainingAttempts).to.eql(2);",
+                  "  pm.expect(ex.partsSummary).to.have.lengthOf(2);",
+                  "  pm.expect(ex.questions).to.be.undefined;",
+                  "  pm.expect(ex.answerKeySnapshot).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-054 | POST /placement-tests/start - Auto-Select ({}) tạo mới trả 201 Created (isResumed=false)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Auto-Select start -> 201 Created\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.examId).to.eql(pm.collectionVariables.get('placementExamId'));",
+                  "  pm.expect(r.mode).to.eql('full_exam');",
+                  "  pm.expect(r.isResumed).to.eql(false);",
+                  "  pm.collectionVariables.set('placementAttemptId', r.attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-055 | GET /placement-tests/status - Hiển thị inProgressAttempt đang làm (remainingSeconds > 0, isExpired=false)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status shows active inProgressAttempt\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.inProgressAttempt).to.be.an('object');",
+                  "  pm.expect(r.inProgressAttempt.attemptId).to.eql(pm.collectionVariables.get('placementAttemptId'));",
+                  "  pm.expect(r.inProgressAttempt.remainingSeconds).to.be.above(0);",
+                  "  pm.expect(r.inProgressAttempt.isExpired).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-056 | POST /placement-tests/start - Auto-Select Step 1 resume trả động 200 OK (isResumed=true)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Auto-Select resume -> 200 OK\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.attemptId).to.eql(pm.collectionVariables.get('placementAttemptId'));",
+                  "  pm.expect(r.isResumed).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-057 | POST /placement-tests/start - Truyền explicit examId khi đang làm dở vẫn resume 200 OK",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{placementExamId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Explicit examId resume -> 200 OK\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().isResumed).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-058 | POST /placement-tests/start - Multi-hop X-Forwarded-For > 50 ký tự (R1) không lỗi PG 22001",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "203.0.113.10, 198.51.100.2, 10.0.0.1, 172.16.0.1, 192.0.2.1, 198.18.0.1"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Multi-hop XFF > 50 chars safe\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-059 | Batch Save Answers Placement Test (2 đúng Listening, 1 sai Reading, 1 skipped)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{placementAttemptId}}/answers/batch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"answers\":[{\"questionId\":\"{{pq1Id}}\",\"selectedOptionId\":\"{{pq1OptCorrect}}\",\"timeSpentSeconds\":15},{\"questionId\":\"{{pq2Id}}\",\"selectedOptionId\":\"{{pq2OptCorrect}}\",\"timeSpentSeconds\":20},{\"questionId\":\"{{pq3Id}}\",\"selectedOptionId\":\"{{pq3OptWrong}}\",\"timeSpentSeconds\":25}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Batch save placement answers 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-060 | Submit Placement Test (UC23 + UC25 + tự động kích hoạt UC30 Post-Commit Hook)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{placementAttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Submit placement test 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.correctCount).to.eql(2);",
+                  "  pm.expect(r.wrongCount).to.eql(1);",
+                  "  pm.expect(r.skippedCount).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-061 | GET /placement-tests/status - Sau khi hoàn thành: hasCompletedPlacement=true & remainingAttempts giảm 2->1",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status after completion\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.hasCompletedPlacement).to.eql(true);",
+                  "  pm.expect(r.latestPlacementResult.attemptId).to.eql(pm.collectionVariables.get('placementAttemptId'));",
+                  "  pm.expect(r.inProgressAttempt).to.eql(null);",
+                  "  const ex = r.availableExams.find(e => e.id === pm.collectionVariables.get('placementExamId'));",
+                  "  pm.expect(ex.remainingAttempts).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-062 | POST /placement-tests/start - examId không phải UUID v4 -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"not-a-valid-uuid\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid UUID -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-063 | POST /placement-tests/start - examId không tồn tại -> 404 ERR_EXAM_NOT_AVAILABLE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"00000000-0000-4000-8000-000000000999\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing exam -> 404 ERR_EXAM_NOT_AVAILABLE\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_EXAM_NOT_AVAILABLE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-064 | POST /placement-tests/start - Truyền đề full_test -> 400 ERR_NOT_A_PLACEMENT_TEST",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Non-placement exam -> 400 ERR_NOT_A_PLACEMENT_TEST\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_NOT_A_PLACEMENT_TEST');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-065 | POST /placement-tests/start - Trường thừa ngoài whitelist -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_practice\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Extra mode field rejected -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-066 | Student 2 khởi tạo đề full_test (chuẩn bị ca 409 Conflict)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\",\"mode\":\"full_exam\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 starts fullExam 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('student2ConflictAttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-067 | POST /placement-tests/start - Đang làm dở đề khác -> 409 ERR_ANOTHER_EXAM_IN_PROGRESS",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{placementExamId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Another exam in progress -> 409\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_ANOTHER_EXAM_IN_PROGRESS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-068 | Student 2 hủy lượt fullExam (abandoned) để kiểm chứng bỏ qua không khởi tạo hồ sơ",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{student2ConflictAttemptId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Abandon student2 attempt 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-069 | GET /placement-tests/status - Thiếu JWT -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status No JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-070 | GET /placement-tests/status - JWT sai -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer malformed.token"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status Invalid JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-071 | GET /placement-tests/status - RBAC Teacher -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status Teacher -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-072 | GET /placement-tests/status - RBAC Admin -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status Admin -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-073 | POST /placement-tests/start - Thiếu JWT -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start No JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-074 | POST /placement-tests/start - JWT sai -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer fake.jwt.abc"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start Invalid JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-075 | POST /placement-tests/start - RBAC Teacher -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start Teacher -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-076 | POST /placement-tests/start - RBAC Admin -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start Admin -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - UC30 & UC31: Competency Profile (/me, Anti-Drop, Implicit Init & Retake)",
+      "item": [
+        {
+          "name": "TC-S8-077 | GET /competency-profile/me - Student 2 chưa nộp bài (chỉ có lượt abandoned) -> isInitialized=false",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Abandoned attempt does not init profile\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.isInitialized).to.eql(false);",
+                  "  pm.expect(r.partCompetencies).to.eql([]);",
+                  "  pm.expect(r.skillCompetencies).to.eql([]);",
+                  "  pm.expect(r.estimatedTotalScore).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-078 | GET /competency-profile/me - Student 1 sau Placement Test: đủ 7 Part, decimal kiểu number, bất biến c+w+s=total",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 1 UC30 profile 7 parts & invariants\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.isInitialized).to.eql(true);",
+                  "  pm.expect(r.totalAttemptsProcessed).to.eql(1);",
+                  "  pm.expect(r.totalQuestionsEvaluated).to.eql(4);",
+                  "  pm.expect(r.partCompetencies).to.have.lengthOf(7);",
+                  "  pm.expect(r.overallMastery).to.be.a('number');",
+                  "  pm.expect(r.overallConfidence).to.be.a('number');",
+                  "  pm.expect(r.estimatedTotalScore).to.eql(r.estimatedListeningScore + r.estimatedReadingScore);",
+                  "  r.partCompetencies.forEach((p, idx) => {",
+                  "    pm.expect(p.partNumber).to.eql(idx + 1);",
+                  "    pm.expect(p.correctCount + p.wrongCount + p.skippedCount).to.eql(p.totalQuestions);",
+                  "    pm.expect(p.skillType).to.eql(p.partNumber <= 4 ? 'listening' : 'reading');",
+                  "  });",
+                  "  const weakNums = new Set(r.weakParts.map(p => p.partNumber));",
+                  "  r.strongParts.forEach(p => pm.expect(weakNums.has(p.partNumber)).to.eql(false));",
+                  "  pm.collectionVariables.set('listeningScoreAfterPlacement', String(r.estimatedListeningScore));",
+                  "  pm.collectionVariables.set('estimatedTotalAfterPlacement', String(r.estimatedTotalScore));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-079 | GET /learning-goals/me - Sau UC30: effectiveCurrentScore tự suy diễn, currentScore vẫn null (không ghi đè)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Goal derives score without overwriting currentScore\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.goal.currentScore).to.eql(null);",
+                  "  pm.expect(r.competencySummary.isInitialized).to.eql(true);",
+                  "  pm.expect(r.derived.shouldTakePlacementTest).to.eql(false);",
+                  "  pm.expect(r.derived.effectiveCurrentScore).to.eql(Number(pm.collectionVariables.get('estimatedTotalAfterPlacement')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-080 | PUT /learning-goals/me - Ca A2: đã vượt mục tiêu (targetScore=300 <= estimatedTotalScore) vẫn sửa được dailyStudyMinutes",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":300,\"currentScore\":null,\"dailyStudyMinutes\":30,\"weeklyStudyDays\":4}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"A2 target achieved update allowed\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.derived.isTargetAchieved).to.eql(true);",
+                  "  pm.expect(r.derived.scoreGap).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-081 | Khởi tạo lượt part_practice Part 5 trên Full Test (chuẩn bị UC31)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\",\"mode\":\"part_practice\",\"selectedParts\":[5]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start Part 5 practice 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('part5AttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-082 | Lưu 2 đáp án đúng Part 5 (Weighted EWMA)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{part5AttemptId}}/answers/batch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"answers\":[{\"questionId\":\"{{fq1Id}}\",\"selectedOptionId\":\"{{fq1OptCorrect}}\",\"timeSpentSeconds\":18},{\"questionId\":\"{{fq2Id}}\",\"selectedOptionId\":\"{{fq2OptCorrect}}\",\"timeSpentSeconds\":16}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Batch save Part 5 answers 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-083 | Nộp bài Part 5 Practice (tự động kích hoạt UC31)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{part5AttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Submit Part 5 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().correctCount).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-084 | GET /competency-profile/me - Chống tụt điểm Listening: estimatedListeningScore GIỮ NGUYÊN sau Part 5",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"No Listening drop after Part 5\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.totalAttemptsProcessed).to.eql(2);",
+                  "  pm.expect(r.totalQuestionsEvaluated).to.eql(6);",
+                  "  pm.expect(r.estimatedListeningScore).to.eql(Number(pm.collectionVariables.get('listeningScoreAfterPlacement')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-085 | Retake Placement Test lần 2 (maxAttempts=2) -> 201 Created",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{placementExamId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Retake placement 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('retakeAttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-086 | Nộp bài Retake Placement Test (cập nhật UC31, không xóa lịch sử cũ)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{retakeAttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Submit retake placement 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-087 | POST /placement-tests/start - Lượt thứ 3 vượt maxAttempts=2 -> 403 ERR_MAX_ATTEMPTS_EXCEEDED",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{placementExamId}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Exhausted maxAttempts -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_MAX_ATTEMPTS_EXCEEDED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-088 | Implicit Init: Student 2 bỏ qua Placement Test, bắt đầu Full Test trực tiếp",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"{{fullExamId}}\",\"mode\":\"full_exam\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 starts fullExam 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('student2ImplicitAttemptId', pm.response.json().attemptId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-089 | Implicit Init: Student 2 nộp Full Test -> tự khởi tạo hồ sơ Reading-only (Listening=null, Total=null)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/exam-attempts/{{student2ImplicitAttemptId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 submit fullExam 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-090 | GET /competency-profile/me - Student 2 Implicit Init Reading-only: Listening=null, Reading!=null, Total=null",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reading-only implicit init profile\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.isInitialized).to.eql(true);",
+                  "  pm.expect(r.estimatedListeningScore).to.eql(null);",
+                  "  pm.expect(r.estimatedReadingScore).to.be.a('number');",
+                  "  pm.expect(r.estimatedTotalScore).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-091 | GET /competency-profile/me - Thiếu JWT -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile No JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-092 | GET /competency-profile/me - JWT giả -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile Invalid JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-093 | GET /competency-profile/me - RBAC Teacher -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile Teacher -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-094 | GET /competency-profile/me - RBAC Admin -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile Admin -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - UC31: GET /competency-profile/me/history (Pagination BVA & Security)",
+      "item": [
+        {
+          "name": "TC-S8-095 | GET /competency-profile/me/history - Mặc định (page=1, limit=10) trả 3 log đúng thứ tự DESC",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History default pagination 3 logs\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.total).to.eql(3);",
+                  "  pm.expect(r.page).to.eql(1);",
+                  "  pm.expect(r.limit).to.eql(10);",
+                  "  pm.expect(r.totalPages).to.eql(1);",
+                  "  pm.expect(r.items[0].triggerType).to.eql('attempt_update');",
+                  "  pm.expect(r.items[1].triggerType).to.eql('attempt_update');",
+                  "  pm.expect(r.items[2].triggerType).to.eql('placement_init');",
+                  "  pm.expect(r.items[2].beforeOverallMastery).to.eql(0.5);",
+                  "  pm.expect(r.items[2].beforeEstimatedTotalScore).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-096 | GET /competency-profile/me/history - BVA biên dưới page=1&limit=1",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=1&limit=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History page=1 limit=1\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.items).to.have.lengthOf(1);",
+                  "  pm.expect(r.totalPages).to.eql(3);",
+                  "  pm.collectionVariables.set('historyPage1Id', r.items[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-097 | GET /competency-profile/me/history - Phân trang page=2&limit=1 trả bản ghi khác page=1",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=2&limit=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History page=2 limit=1 distinct\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.items).to.have.lengthOf(1);",
+                  "  pm.expect(r.items[0].id).to.not.eql(pm.collectionVariables.get('historyPage1Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-098 | GET /competency-profile/me/history - BVA biên trên limit=50",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=1&limit=50"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History limit=50 bound\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.limit).to.eql(50);",
+                  "  pm.expect(r.items).to.have.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-099 | GET /competency-profile/me/history - Trang vượt quá totalPages (page=99) trả mảng rỗng []",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=99&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History page beyond total -> empty items\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.items).to.eql([]);",
+                  "  pm.expect(r.total).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-100 | GET /competency-profile/me/history - Student 2 xác nhận triggerType=implicit_init & beforeOverallMastery=0.5 (R2)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Student 2 implicit_init history\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.total).to.eql(1);",
+                  "  pm.expect(r.items[0].triggerType).to.eql('implicit_init');",
+                  "  pm.expect(r.items[0].beforeOverallMastery).to.eql(0.5);",
+                  "  pm.expect(r.items[0].scoreDelta).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-101 | GET /competency-profile/me/history - BVA limit=51 (vượt tối đa 50) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?limit=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"limit=51 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-102 | GET /competency-profile/me/history - BVA limit=0 (dưới tối thiểu 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?limit=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"limit=0 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-103 | GET /competency-profile/me/history - limit=-5 (số âm) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?limit=-5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"limit=-5 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-104 | GET /competency-profile/me/history - BVA page=0 (dưới tối thiểu 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"page=0 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-105 | GET /competency-profile/me/history - page=-2 (số âm) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=-2"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"page=-2 -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-106 | GET /competency-profile/me/history - page=abc (sai kiểu số nguyên) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"page=abc -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-107 | GET /competency-profile/me/history - limit=xyz (sai kiểu số nguyên) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?limit=xyz"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"limit=xyz -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-108 | GET /competency-profile/me/history - Query param thừa ngoài whitelist -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history?page=1&limit=10&sortBy=hack"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Non-whitelisted query -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-109 | GET /competency-profile/me/history - Thiếu JWT -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History No JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-110 | GET /competency-profile/me/history - JWT giả -> 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer fake.history.jwt"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History Invalid JWT -> 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-111 | GET /competency-profile/me/history - RBAC Teacher -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History Teacher -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-112 | GET /competency-profile/me/history - RBAC Admin -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"History Admin -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Pairwise Combinations & Cross-API Integrity (UC07 + UC08 + UC30/31)",
+      "item": [
+        {
+          "name": "TC-S8-113 | Pairwise 1: targetScore=450, currentScore=300, daily=15, weekly=7, focus=listening",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":450,\"currentScore\":300,\"dailyStudyMinutes\":15,\"weeklyStudyDays\":7,\"focusMode\":\"listening\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pairwise 1 -> 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const g = pm.response.json().goal;",
+                  "  pm.expect(g.targetScore).to.eql(450);",
+                  "  pm.expect(g.focusMode).to.eql('listening');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-114 | Pairwise 2: targetScore=850, currentScore=650, daily=120, weekly=3, focus=reading",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":850,\"currentScore\":650,\"dailyStudyMinutes\":120,\"weeklyStudyDays\":3,\"focusMode\":\"reading\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pairwise 2 -> 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.derived.effectiveCurrentScore).to.eql(650);",
+                  "  pm.expect(r.derived.scoreGap).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-115 | Pairwise 3: targetScore=900, currentScore=null, daily=360, weekly=1, focus=balanced, +60d",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":900,\"currentScore\":null,\"targetExamDate\":\"{{validTargetExamDate}}\",\"dailyStudyMinutes\":360,\"weeklyStudyDays\":1,\"focusMode\":\"balanced\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pairwise 3 -> 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.derived.daysRemaining).to.eql(60);",
+                  "  pm.expect(r.derived.effectiveCurrentScore).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-116 | Pairwise 4 (Negative): targetScore=653 + dailyStudyMinutes=14 + weeklyStudyDays=8 -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":653,\"dailyStudyMinutes\":14,\"weeklyStudyDays\":8}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pairwise 4 multi-invalid -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-117 | Pairwise 5 (Negative): targetScore=\"abc\" (chuỗi không phải số) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":\"abc\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"String targetScore -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-118 | Pairwise 6 (Negative): dailyStudyMinutes=45.5 (số thực) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"dailyStudyMinutes\":45.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Float dailyStudyMinutes -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-119 | Pairwise 7 (Negative): weeklyStudyDays=3.5 (số thực) -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"weeklyStudyDays\":3.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Float weeklyStudyDays -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-120 | Pairwise 8 (Negative): targetExamDate tháng 13 (2027-13-01) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2027-13-01\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Month 13 -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-121 | Pairwise 9 (Negative): targetExamDate ngày 00 (2027-06-00) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2027-06-00\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Day 00 -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-122 | Pairwise 10 (Negative): targetExamDate quá khứ (2020-01-01) -> 400 ERR_INVALID_TARGET_EXAM_DATE",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700,\"targetExamDate\":\"2020-01-01\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Past date -> ERR_INVALID_TARGET_EXAM_DATE\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_TARGET_EXAM_DATE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-123 | Pairwise 11 (Negative): PUT /learning-goals/me Admin RBAC -> 403",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":700}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PUT goal Admin -> 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-124 | Pairwise 12 (Negative): POST /placement-tests/start examId là chuỗi rỗng \"\" -> 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student2Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/placement-tests/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"examId\":\"\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Empty examId -> 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-125 | Pairwise 13 (Negative): POST /competency-profile/me (method sai) -> 404",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unsupported POST /competency-profile/me -> 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S8-126 | Pairwise 14 (Negative): DELETE /competency-profile/me/history (method sai) -> 404",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unsupported DELETE history -> 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

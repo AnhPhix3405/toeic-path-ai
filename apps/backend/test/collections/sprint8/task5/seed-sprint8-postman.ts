@@ -54,6 +54,7 @@ const TEST_ACCOUNTS = [
   { email: 'spr8.student1@example.com', role: UserRole.STUDENT },
   { email: 'spr8.student2@example.com', role: UserRole.STUDENT },
   { email: 'spr8.teacher@example.com', role: UserRole.TEACHER },
+  { email: 'spr8.admin@example.com', role: UserRole.ADMIN },
 ];
 
 async function seedSprint8Postman(): Promise<void> {
