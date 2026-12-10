@@ -21,6 +21,7 @@ import { ExamAttemptsGradingService } from './services/exam-attempts-grading.ser
 import { ExamAttemptsSubmissionService } from './services/exam-attempts-submission.service';
 import { ExamAttemptsResultsService } from './services/exam-attempts-results.service';
 import { CompetencyModule } from '../competency/competency.module';
+import { LearningActivityModule } from '../learning-activity/learning-activity.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { CompetencyModule } from '../competency/competency.module';
       Skill,
     ]),
     CompetencyModule,
+    LearningActivityModule,
   ],
   controllers: [ExamAttemptsController],
   providers: [

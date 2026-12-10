@@ -35,6 +35,7 @@ import { CompetencyModule } from './modules/competency/competency.module';
 import { PlacementTestsModule } from './modules/placement-tests/placement-tests.module';
 import { LearningActivityModule } from './modules/learning-activity/learning-activity.module';
 import { AdaptivePracticeModule } from './modules/adaptive-practice/adaptive-practice.module';
+import { ReviewScheduleModule } from './modules/review-schedule/review-schedule.module';
 
 @Module({
   imports: [
@@ -102,6 +103,7 @@ import { AdaptivePracticeModule } from './modules/adaptive-practice/adaptive-pra
     PlacementTestsModule,
     LearningActivityModule,
     AdaptivePracticeModule,
+    ReviewScheduleModule,
   ],
   controllers: [AppController],
   providers: [AppService],

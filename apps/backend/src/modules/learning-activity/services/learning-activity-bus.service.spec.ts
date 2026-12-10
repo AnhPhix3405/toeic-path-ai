@@ -110,4 +110,43 @@ describe('LearningActivityBusService', () => {
       failedHandlers: [],
     });
   });
+
+  it('dispatches ExamAttemptSubmittedEvent in name ASC order, isolates failures, and respects feature flag', async () => {
+    const bus = new LearningActivityBusService();
+    const order: string[] = [];
+
+    bus.registerExamSubmittedHandler({
+      name: 'b-review',
+      handle: jest.fn(async () => {
+        order.push('b-review');
+      }),
+    });
+    bus.registerExamSubmittedHandler({
+      name: 'a-failing',
+      handle: jest.fn(async () => {
+        order.push('a-failing');
+        throw new Error('Exam hook boom');
+      }),
+    });
+
+    const examEvent = {
+      attemptId: '33333333-3333-4333-8333-333333333333',
+      userId: '22222222-2222-4222-8222-222222222222',
+      submittedAt: new Date('2026-04-10T10:00:00.000Z'),
+    };
+    const res = await bus.dispatchExamAttemptSubmitted(examEvent);
+
+    expect(order).toEqual(['a-failing', 'b-review']);
+    expect(res.allSucceeded).toBe(false);
+    expect(res.failedHandlers).toEqual([{ name: 'a-failing', error: 'Exam hook boom' }]);
+
+    process.env.ADAPTIVE_HANDLERS_ENABLED = 'false';
+    const skipped = await bus.dispatchExamAttemptSubmitted(examEvent);
+    expect(skipped).toEqual({
+      allSucceeded: true,
+      skipped: true,
+      results: {},
+      failedHandlers: [],
+    });
+  });
 });

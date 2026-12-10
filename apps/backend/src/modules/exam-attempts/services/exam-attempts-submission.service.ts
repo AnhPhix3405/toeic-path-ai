@@ -15,6 +15,7 @@ import { ExamAttemptStatus } from '../enums/exam-attempt-status.enum';
 import { SubmitExamAttemptResponseDto } from '../dto/response/submit-exam-attempt-response.dto';
 import { ExamAttemptsGradingService } from './exam-attempts-grading.service';
 import { CompetencyProfileService } from '../../competency/services/competency-profile.service';
+import { LearningActivityBusService } from '../../learning-activity/services/learning-activity-bus.service';
 import { isUuidIdentifier } from '../../../common/utils/identifier.util';
 
 export const GRACE_PERIOD_SECONDS = 30;
@@ -33,6 +34,8 @@ export class ExamAttemptsSubmissionService {
     private readonly dataSource: DataSource,
     @Optional()
     private readonly competencyProfileService?: CompetencyProfileService,
+    @Optional()
+    private readonly learningActivityBus?: LearningActivityBusService,
   ) {}
 
   async submitAttempt(userId: string, attemptId: string): Promise<SubmitExamAttemptResponseDto> {
@@ -97,6 +100,12 @@ export class ExamAttemptsSubmissionService {
     });
 
     await this.triggerCompetencyUpdateSafely(gradedAttempt.id, 'manual_submit');
+    await this.triggerExamSubmittedBusSafely(
+      gradedAttempt.id,
+      gradedAttempt.userId,
+      gradedAttempt.submittedAt ?? new Date(),
+      'manual_submit',
+    );
 
     return this.mapToSubmitResponse(gradedAttempt);
   }
@@ -172,7 +181,7 @@ export class ExamAttemptsSubmissionService {
   }
 
   private async autoSubmitSingleAttempt(attemptId: string): Promise<boolean> {
-    const didSubmit = await this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       // PMR 026 & PMR 029: Khóa dòng FOR UPDATE SKIP LOCKED độc lập trên exam_attempts
       const lockedAttempt = await manager
         .getRepository(ExamAttempt)
@@ -186,7 +195,7 @@ export class ExamAttemptsSubmissionService {
         .getOne();
 
       if (!lockedAttempt) {
-        return false;
+        return { didSubmit: false as const };
       }
 
       const allocatedSeconds = Math.max(
@@ -200,14 +209,49 @@ export class ExamAttemptsSubmissionService {
 
       await this.gradingService.gradeAttemptInTransaction(manager, lockedAttempt, new Date());
 
-      return true;
+      return {
+        didSubmit: true as const,
+        userId: lockedAttempt.userId,
+        submittedAt: lockedAttempt.submittedAt,
+      };
     });
 
-    if (didSubmit) {
+    if (outcome.didSubmit) {
       await this.triggerCompetencyUpdateSafely(attemptId, 'auto_submit_cron');
+      await this.triggerExamSubmittedBusSafely(
+        attemptId,
+        outcome.userId,
+        outcome.submittedAt,
+        'auto_submit_cron',
+      );
     }
 
-    return didSubmit;
+    return outcome.didSubmit;
+  }
+
+  private async triggerExamSubmittedBusSafely(
+    attemptId: string,
+    userId: string,
+    submittedAt: Date,
+    source: 'manual_submit' | 'auto_submit_cron',
+  ): Promise<void> {
+    if (!this.learningActivityBus) {
+      return;
+    }
+
+    try {
+      await this.learningActivityBus.dispatchExamAttemptSubmitted({
+        attemptId,
+        userId,
+        submittedAt,
+      });
+    } catch (error: unknown) {
+      this.logger.error(
+        `[LearningActivityBus:${source}] Failed to dispatch exam submitted event for attemptId=${attemptId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async triggerCompetencyUpdateSafely(
