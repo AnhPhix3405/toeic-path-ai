@@ -45,6 +45,19 @@ export function addDaysDateVN(dateStr: string, days: number): string {
   return `${y}-${m}-${d}`;
 }
 
+export function normalizeDateOnly(value: Date | string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  if (value instanceof Date) {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, '0');
+    const d = String(value.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(value).slice(0, 10);
+}
+
 export function computeLeitnerTransition(
   existing: LeitnerScheduleState | null,
   outcome: ReviewOutcomeType,

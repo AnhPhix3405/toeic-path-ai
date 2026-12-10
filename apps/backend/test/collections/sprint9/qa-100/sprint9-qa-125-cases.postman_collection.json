@@ -1,0 +1,4826 @@
+{
+  "info": {
+    "_postman_id": "f9125000-0000-4000-8000-000000000125",
+    "name": "TOEIC Path AI - Sprint 9 QA Master Collection (132 Test Cases — Rule #200)",
+    "description": "Bộ kiểm thử tự động toàn diện Sprint 9 (14 endpoints: Adaptive Practice UC32/UC33, Review Schedule UC36, Study Roadmap UC34/UC35, Student Dashboard UC09) tuân thủ Chuan_Testing.md và Rule #200.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "student1Email",
+      "value": "spr9.student1@example.com",
+      "type": "string"
+    },
+    {
+      "key": "student2Email",
+      "value": "spr9.student2@example.com",
+      "type": "string"
+    },
+    {
+      "key": "teacherEmail",
+      "value": "spr9.teacher@example.com",
+      "type": "string"
+    },
+    {
+      "key": "testPassword",
+      "value": "Password123!",
+      "type": "string"
+    },
+    {
+      "key": "student1Token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2Token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "firstPracticeRoadmapItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondRoadmapItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondRoadmapItemVersion",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "activeSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item0Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item0Opt0Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item1Opt0Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item2Opt0Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "part1SessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "maxSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewScheduleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewItem0Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewItem0Opt0Id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication & Test Setup",
+      "item": [
+        {
+          "name": "TC-S9-001 - Đăng nhập Student 1 thành công",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student1Email}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Student 1 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student1Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-002 - Đăng nhập Student 2 (Cold Start) thành công",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student2Email}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Student 2 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student2Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-003 - Đăng nhập Teacher (RBAC Negative Actor) thành công",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{teacherEmail}}\",\"password\":\"{{testPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Teacher returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('teacherToken', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-004 - Thiết lập Learning Goal cho Student 1 làm điều kiện đầu vào Sprint 9",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/learning-goals/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":750,\"dailyStudyMinutes\":45,\"weeklyStudyDays\":3,\"focusMode\":\"reading\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Upsert Learning Goal returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goal ? res.goal.targetScore : res.targetScore).to.eql(750);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-005 - Sinh Study Roadmap mặc định ban đầu cho Student 1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":2}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Initial Generate Roadmap returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  pm.expect(res.roadmap.totalWeeks).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Authentication & RBAC Security (401/403)",
+      "item": [
+        {
+          "name": "TC-S9-006 - Truy cập GET /dashboard/student không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /dashboard/student without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-007 - Truy cập GET /study-roadmaps/me không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /study-roadmaps/me without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-008 - Truy cập POST /study-roadmaps/generate không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/generate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /study-roadmaps/generate without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-009 - Truy cập GET /review-schedules/me không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /review-schedules/me without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-010 - Truy cập POST /review-schedules/start-review không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/start-review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /review-schedules/start-review without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-011 - Truy cập POST /adaptive-practice/sessions không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /adaptive-practice/sessions without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-012 - Truy cập GET /adaptive-practice/sessions/history không có JWT Token bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /adaptive-practice/sessions/history without token returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-013 - Truy cập GET /dashboard/student với JWT không hợp lệ bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt.token.signature"
+              }
+            ],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /dashboard/student with invalid JWT returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-014 - Truy cập GET /study-roadmaps/me với JWT không hợp lệ bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt.token.signature"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /study-roadmaps/me with invalid JWT returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-015 - Truy cập GET /review-schedules/me với JWT không hợp lệ bị từ chối 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.jwt.token.signature"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /review-schedules/me with invalid JWT returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-016 - Teacher bị chặn 403 khi gọi GET /dashboard/student (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on GET /dashboard/student', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-017 - Teacher bị chặn 403 khi gọi GET /study-roadmaps/me (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on GET /study-roadmaps/me', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-018 - Teacher bị chặn 403 khi gọi POST /study-roadmaps/generate (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":2}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on POST /study-roadmaps/generate', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-019 - Teacher bị chặn 403 khi gọi POST /study-roadmaps/rebalance (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/rebalance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on POST /study-roadmaps/rebalance', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-020 - Teacher bị chặn 403 khi gọi PATCH /study-roadmaps/items/00000000-0000-4000-8000-000000000999/status (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/00000000-0000-4000-8000-000000000999/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on PATCH /study-roadmaps/items/00000000-0000-4000-8000-000000000999/status', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-021 - Teacher bị chặn 403 khi gọi GET /review-schedules/me (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on GET /review-schedules/me', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-022 - Teacher bị chặn 403 khi gọi POST /review-schedules/start-review (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/start-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on POST /review-schedules/start-review', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-023 - Teacher bị chặn 403 khi gọi PATCH /review-schedules/00000000-0000-4000-8000-000000000999/status (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/00000000-0000-4000-8000-000000000999/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"suspended\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on PATCH /review-schedules/00000000-0000-4000-8000-000000000999/status', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-024 - Teacher bị chặn 403 khi gọi POST /adaptive-practice/sessions (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on POST /adaptive-practice/sessions', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-025 - Teacher bị chặn 403 khi gọi GET /adaptive-practice/sessions/history (@Roles(STUDENT))",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Teacher gets 403 on GET /adaptive-practice/sessions/history', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Student Dashboard (UC09)",
+      "item": [
+        {
+          "name": "TC-S9-026 - Cold Start Dashboard cho Student 2 (chưa có Goal, Roadmap, Activity)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cold Start Dashboard returns clean empty structure', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goalProgress.hasGoal).to.eql(false);",
+                  "  pm.expect(res.goalProgress.shouldTakePlacementTest).to.eql(true);",
+                  "  pm.expect(res.todayPlan.activeRoadmap).to.eql(null);",
+                  "  pm.expect(res.studyStreak.currentStreakDays).to.eql(0);",
+                  "  pm.expect(res.studyStreak.last7Days).to.have.lengthOf(7);",
+                  "  pm.expect(res.recentActivities).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-027 - Dashboard Student 1 hiển thị Goal, Active Roadmap và Due Reviews pre-seeded",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Active Dashboard aggregates goal, roadmap and due reviews', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goalProgress.hasGoal).to.eql(true);",
+                  "  pm.expect(res.goalProgress.targetScore).to.eql(750);",
+                  "  pm.expect(res.todayPlan.activeRoadmap).to.be.an('object');",
+                  "  pm.expect(res.todayPlan.reviewSummary.overdueCount).to.be.at.least(1);",
+                  "  pm.expect(res.todayPlan.reviewSummary.dueTodayCount).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-028 - Dashboard trả về đúng cấu trúc competencySummary và partBreakdown",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dashboard schema contains competencySummary and 7-day streak', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.competencySummary).to.be.an('object');",
+                  "  pm.expect(res.studyStreak.last7Days).to.have.lengthOf(7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-029 - Dashboard đọc lặp lại nhiều lần đảm bảo tính bất biến (Idempotent Read)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Repeated Dashboard GET is idempotent', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().goalProgress.targetScore).to.eql(750);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-030 - Gọi sai HTTP method POST lên /dashboard/student trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/dashboard/student",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /dashboard/student returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-031 - Gửi header Authorization sai scheme (Basic thay vì Bearer) trả về 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic dXNlcjpwYXNz"
+              }
+            ],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Basic auth scheme on /dashboard/student returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Study Roadmap (UC34 & UC35)",
+      "item": [
+        {
+          "name": "TC-S9-032 - Cold Start GET /study-roadmaps/me (Student 2 chưa có lộ trình)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cold Start Roadmap returns hasRoadmap=false', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(false);",
+                  "  pm.expect(res.roadmap).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-033 - BVA Negative: generate roadmap với durationWeeks=0 (dưới biên min 1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=0 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-034 - BVA Negative: generate roadmap với durationWeeks=-1 (số âm)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":-1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=-1 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-035 - BVA Negative: generate roadmap với durationWeeks=25 (vượt biên max 24)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":25}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=25 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-036 - Negative: generate roadmap với durationWeeks=2.5 (số thập phân không nguyên)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":2.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=2.5 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-037 - Negative: generate roadmap với durationWeeks=\"abc\" (sai kiểu dữ liệu)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":\"abc\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=abc returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-038 - Negative: generate roadmap với trường lạ (forbidNonWhitelisted)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":2,\"injectedField\":\"hack\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-whitelisted field on generate returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-039 - BVA Positive: generate roadmap với durationWeeks=1 (biên dưới hợp lệ)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=1 returns 201 with 1 week', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().roadmap.totalWeeks).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-040 - BVA Positive: generate roadmap với durationWeeks=24 (biên trên hợp lệ)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":24}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('durationWeeks=24 returns 201 with 24 weeks', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().roadmap.totalWeeks).to.eql(24);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-041 - Positive: generate roadmap chuẩn 2 tuần và trích xuất item IDs cho luồng khép kín",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"durationWeeks\":2}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Generate 2-week roadmap and capture item IDs', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  const allItems = res.roadmap.weeks.flatMap(w => w.items);",
+                  "  const firstPractice = allItems.find(i => i.itemType === 'adaptive_practice');",
+                  "  const secondItem = allItems.find(i => i.id !== firstPractice.id);",
+                  "  pm.expect(firstPractice).to.be.an('object');",
+                  "  pm.expect(secondItem).to.be.an('object');",
+                  "  pm.collectionVariables.set('firstPracticeRoadmapItemId', firstPractice.id);",
+                  "  pm.collectionVariables.set('secondRoadmapItemId', secondItem.id);",
+                  "  pm.collectionVariables.set('secondRoadmapItemVersion', String(secondItem.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-042 - Positive: GET /study-roadmaps/me trả về đúng lộ trình 2 tuần đang hoạt động",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /study-roadmaps/me returns active 2-week roadmap', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  pm.expect(res.roadmap.totalWeeks).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-043 - Negative: PATCH roadmap item với itemId không phải UUID trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/not-a-uuid/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid UUID itemId returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-044 - Negative: PATCH roadmap item với UUID không tồn tại trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/00000000-0000-4000-8000-000000000999/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nonexistent roadmap item returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-045 - Negative: PATCH roadmap item với status ngoài enum (\"done\") trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"done\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid roadmap item status enum returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-046 - Negative: PATCH roadmap item thiếu trường bắt buộc status trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"version\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing status returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-047 - BVA Negative: PATCH roadmap item với version=0 (dưới biên min 1) trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\",\"version\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('version=0 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-048 - Negative: PATCH roadmap item với stale version=99 bị chặn Optimistic Lock 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\",\"version\":99}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Stale version=99 returns 409 ERR_OPTIMISTIC_LOCK_CONFLICT', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_OPTIMISTIC_LOCK_CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-049 - Security Cross-User: Student 2 cố gắng PATCH roadmap item của Student 1 trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cross-user PATCH roadmap item returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-050 - State Transition Positive: pending -> in_progress với đúng version=1 (tăng version lên 2)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\",\"version\":{{secondRoadmapItemVersion}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('pending -> in_progress increments version', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const all = pm.response.json().roadmap.weeks.flatMap(w => w.items);",
+                  "  const item = all.find(i => i.id === pm.collectionVariables.get('secondRoadmapItemId'));",
+                  "  pm.expect(item.status).to.eql('in_progress');",
+                  "  pm.expect(item.version).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-051 - State Transition Positive: in_progress -> skipped với version=2 (tăng version lên 3)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"skipped\",\"version\":2}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('in_progress -> skipped increments version to 3', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const all = pm.response.json().roadmap.weeks.flatMap(w => w.items);",
+                  "  const item = all.find(i => i.id === pm.collectionVariables.get('secondRoadmapItemId'));",
+                  "  pm.expect(item.status).to.eql('skipped');",
+                  "  pm.expect(item.version).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-052 - State Transition Positive: skipped -> in_progress không truyền version (optional)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"in_progress\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('skipped -> in_progress without version succeeds', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const all = pm.response.json().roadmap.weeks.flatMap(w => w.items);",
+                  "  const item = all.find(i => i.id === pm.collectionVariables.get('secondRoadmapItemId'));",
+                  "  pm.expect(item.status).to.eql('in_progress');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-053 - Negative: POST /study-roadmaps/rebalance cho Student 2 chưa có roadmap trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/rebalance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rebalance without active roadmap returns 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_ACTIVE_ROADMAP_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-054 - Positive: POST /study-roadmaps/rebalance bảo toàn item in_progress của Student 1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/rebalance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rebalance preserves in_progress item', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  const all = res.roadmap.weeks.flatMap(w => w.items);",
+                  "  const kept = all.find(i => i.id === pm.collectionVariables.get('secondRoadmapItemId'));",
+                  "  pm.expect(kept).to.be.an('object');",
+                  "  pm.expect(kept.status).to.eql('in_progress');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Review Schedule (UC36) & Final Closed-Loop Verification",
+      "item": [
+        {
+          "name": "TC-S9-055 - Cold Start Positive: Student 2 gọi GET /review-schedules/me?bucket=due trả về danh sách rỗng",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=due"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cold Start Review Schedule returns 0 items', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-056 - Negative: Student 2 gọi POST /review-schedules/start-review khi không có câu đến hạn -> 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/start-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Start review with 0 due returns 404 ERR_NO_DUE_REVIEWS', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_NO_DUE_REVIEWS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-057 - Negative: GET /review-schedules/me với bucket không hợp lệ (\"expired\") -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=expired"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid bucket returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-058 - BVA Negative: GET /review-schedules/me với partNumber=0 (dưới biên 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?partNumber=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('partNumber=0 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-059 - BVA Negative: GET /review-schedules/me với partNumber=8 (vượt biên 7) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?partNumber=8"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('partNumber=8 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-060 - Negative: GET /review-schedules/me với skillId sai định dạng UUID -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?skillId=not-a-uuid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid skillId returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-061 - BVA Negative: GET /review-schedules/me với limit=51 (vượt biên max 50) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?limit=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Review limit=51 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-062 - Positive: GET /review-schedules/me?bucket=due trả về đúng summary VN & Zero Answer Leakage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=due"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Due reviews summary accurate with Zero Answer Leakage', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.summary.overdueCount).to.be.at.least(1);",
+                  "  pm.expect(res.summary.dueTodayCount).to.be.at.least(1);",
+                  "  pm.expect(res.items[0].correctOptionId).to.be.undefined;",
+                  "  pm.collectionVariables.set('reviewScheduleId', res.items[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-063 - Positive: GET /review-schedules/me?bucket=all&partNumber=5&page=1&limit=50 (Pairwise)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=all&partNumber=5&page=1&limit=50"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pairwise review query returns Part 5 items', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.length).to.be.at.least(2);",
+                  "  items.forEach(i => pm.expect(i.partNumber).to.eql(5));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-064 - Positive: GET /review-schedules/me?bucket=upcoming trả về 200",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=upcoming"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('bucket=upcoming returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-065 - Positive: GET /review-schedules/me?bucket=mastered trả về 200",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/review-schedules/me?bucket=mastered"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('bucket=mastered returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-066 - BVA Negative: POST /review-schedules/start-review với targetQuestionCount=4 (dưới min 5) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/start-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetQuestionCount\":4}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('start-review targetQuestionCount=4 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-067 - BVA Negative: POST /review-schedules/start-review với targetQuestionCount=31 (vượt max 30) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/start-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetQuestionCount\":31}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('start-review targetQuestionCount=31 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-068 - Positive: POST /review-schedules/start-review khởi tạo phiên review_due (strictReviewOnly)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/start-review",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Start review session returns 201 mode=review_due', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.mode).to.eql('review_due');",
+                  "  pm.expect(res.items.length).to.be.at.least(1);",
+                  "  pm.collectionVariables.set('reviewSessionId', res.id);",
+                  "  pm.collectionVariables.set('reviewItem0Id', res.items[0].id);",
+                  "  pm.collectionVariables.set('reviewItem0Opt0Id', res.items[0].options[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-069 - Positive: Trả lời câu ôn tập trong phiên review_due",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{reviewSessionId}}/items/{{reviewItem0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{reviewItem0Opt0Id}}\",\"timeSpentSeconds\":9}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answer review item returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-070 - Positive: Hoàn thành phiên review_due cập nhật Leitner Box",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{reviewSessionId}}/complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Complete review session returns 200 done', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('completed');",
+                  "  pm.expect(pm.response.json().postProcessingStatus).to.eql('done');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-071 - Negative: PATCH /review-schedules/not-a-uuid/status trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/not-a-uuid/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"suspended\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid review schedule UUID returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-072 - Negative: PATCH /review-schedules/:id/status với status=\"mastered\" không được phép toggle -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"mastered\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Manual status=mastered toggle rejected 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-073 - Security Cross-User: Student 2 cố gắng suspend Review Schedule của Student 1 -> 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"suspended\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cross-user PATCH review schedule returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-074 - State Transition Positive: Tạm dừng Review Schedule (active -> suspended)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"suspended\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Review schedule active -> suspended returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('suspended');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-075 - State Transition Positive: Kích hoạt lại Review Schedule (suspended -> active)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"active\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Review schedule suspended -> active returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('active');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Adaptive Practice Start, Conflict & Detail (UC32)",
+      "item": [
+        {
+          "name": "TC-S9-076 - BVA Negative: start session với targetQuestionCount=4 (dưới biên min 5)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":4}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('targetQuestionCount=4 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-077 - BVA Negative: start session với targetQuestionCount=31 (vượt biên max 30)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":31}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('targetQuestionCount=31 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-078 - Negative: start session với targetQuestionCount=10.5 (không phải số nguyên)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":10.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-integer targetQuestionCount returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-079 - Negative: start session với mode không tồn tại trong enum",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"ultra_random\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid mode enum returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-080 - Decision Table Negative: mode=part_focus nhưng thiếu partNumbers",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('part_focus without partNumbers returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-081 - BVA Negative: mode=part_focus với partNumbers=[] (rỗng, dưới ArrayMinSize 1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empty partNumbers returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-082 - BVA Negative: partNumbers=[0] (dưới biên Part 1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[0],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('partNumbers=[0] returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-083 - BVA Negative: partNumbers=[8] (vượt biên Part 7)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[8],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('partNumbers=[8] returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-084 - Negative: partNumbers=[5, 5] chứa phần tử trùng lặp (@ArrayUnique)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[5,5],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate partNumbers returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-085 - Decision Table Negative: mode=roadmap_item nhưng thiếu roadmapItemId",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('roadmap_item without roadmapItemId returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-086 - Negative: mode=roadmap_item với roadmapItemId sai định dạng UUID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"roadmapItemId\":\"bad-uuid\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid roadmapItemId UUID returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-087 - Negative: skillIds chứa UUID sai định dạng",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"skillIds\":[\"not-a-uuid\"],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid skillIds UUID returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-088 - Security Negative: gửi thêm trường không khai báo (forbidNonWhitelisted)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":5,\"bypassQuota\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-whitelisted field on start session returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-089 - BVA & Security Positive: Start session mode=roadmap_item (target=5 min) & Zero Answer Leakage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"roadmapItemId\":\"{{firstPracticeRoadmapItemId}}\",\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Start roadmap_item session returns 201 with Zero Answer Leakage', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('in_progress');",
+                  "  pm.expect(res.items.length).to.be.at.least(3);",
+                  "  for (const item of res.items) {",
+                  "    pm.expect(item.correctOptionId).to.be.undefined;",
+                  "    pm.expect(item.explanation).to.be.undefined;",
+                  "    for (const opt of item.options) {",
+                  "      pm.expect(opt.isCorrect).to.be.undefined;",
+                  "    }",
+                  "  }",
+                  "  pm.collectionVariables.set('activeSessionId', res.id);",
+                  "  pm.collectionVariables.set('item0Id', res.items[0].id);",
+                  "  pm.collectionVariables.set('item0Opt0Id', res.items[0].options[0].id);",
+                  "  pm.collectionVariables.set('item1Id', res.items[1].id);",
+                  "  pm.collectionVariables.set('item1Opt0Id', res.items[1].options[0].id);",
+                  "  pm.collectionVariables.set('item2Id', res.items[2].id);",
+                  "  pm.collectionVariables.set('item2Opt0Id', res.items[2].options[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-090 - State Transition Negative: Tạo phiên thứ 2 khi đang có phiên active (không resumeIfActive) -> 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[5],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Second active session returns 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_ADAPTIVE_SESSION_IN_PROGRESS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-091 - Decision Table Negative: resumeIfActive=true nhưng khác mode (part_focus vs roadmap_item) -> 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[5],\"targetQuestionCount\":5,\"resumeIfActive\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mismatched mode resume returns 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-092 - State Transition Positive: resumeIfActive=true đúng mode=roadmap_item trả về 200 cùng sessionId",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"roadmapItemId\":\"{{firstPracticeRoadmapItemId}}\",\"targetQuestionCount\":5,\"resumeIfActive\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Matching resume returns 200 with same session ID', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-093 - Positive: GET /adaptive-practice/sessions/:id trả về chi tiết phiên & Zero Answer Leakage",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET session detail enforces Zero Answer Leakage', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.id).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "  pm.expect(res.items[0].correctOptionId).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-094 - Negative: GET /adaptive-practice/sessions/not-a-uuid trả về 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/not-a-uuid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid session UUID returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-095 - Negative: GET /adaptive-practice/sessions/:nonexistentUuid trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/00000000-0000-4000-8000-000000000999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nonexistent session UUID returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-096 - Security Cross-User: Student 2 gọi GET chi tiết phiên của Student 1 trả về 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cross-user GET session returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-097 - Positive: GET session detail đảm bảo tổng số item >= 3 và thứ tự tăng dần",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Session items are ordered sequentially', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items[0].orderIndex).to.be.below(items[1].orderIndex);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Adaptive Practice Answer, Complete & Abandon (UC33)",
+      "item": [
+        {
+          "name": "TC-S9-098 - Negative: Submit answer với sessionId sai định dạng UUID -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/not-a-uuid/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid sessionId UUID on answer returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-099 - Negative: Submit answer với itemId sai định dạng UUID -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/bad-item/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid itemId UUID on answer returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-100 - Negative: Submit answer với selectedOptionId sai định dạng UUID -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"invalid-opt\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid selectedOptionId UUID returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-101 - Negative: Submit answer với selectedOptionId không thuộc câu hỏi -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"00000000-0000-4000-8000-000000000999\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Option not belonging to question returns 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ERR_INVALID_OPTION_FOR_QUESTION');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-102 - BVA Negative: Submit answer với timeSpentSeconds=-1 (dưới biên min 0) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":-1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('timeSpentSeconds=-1 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-103 - BVA Negative: Submit answer với timeSpentSeconds=3601 (vượt biên max 3600) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":3601}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('timeSpentSeconds=3601 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-104 - Security Negative: Submit answer chèn trường isCorrect=true (forbidNonWhitelisted) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10,\"isCorrect\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Injected isCorrect field returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-105 - Security Cross-User: Student 2 cố gắng submit answer vào phiên của Student 1 -> 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cross-user submit answer returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-106 - Negative: Submit answer với itemId không tồn tại trong phiên -> 404",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/00000000-0000-4000-8000-000000000999/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nonexistent itemId returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-107 - BVA Positive: Submit answer Item 0 với timeSpentSeconds=0 (biên dưới hợp lệ)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submit Item 0 at min timeSpentSeconds=0 returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.isCorrect).to.be.a('boolean');",
+                  "  pm.expect(res.correctOptionId).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-108 - State Transition Negative: Double-submit cùng Item 0 lần 2 bị chặn 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Double-submit Item 0 returns 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-109 - BVA Positive: Submit answer Item 1 với timeSpentSeconds=3600 (biên trên hợp lệ)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item1Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item1Opt0Id}}\",\"timeSpentSeconds\":3600}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submit Item 1 at max timeSpentSeconds=3600 returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-110 - Positive: Submit answer Item 2 (đạt >= 50% số câu đã trả lời để auto-complete roadmap)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item2Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item2Opt0Id}}\",\"timeSpentSeconds\":15}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Submit Item 2 returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-111 - Positive: Hoàn thành phiên Adaptive Practice (POST /complete) kích hoạt closed-loop Bus",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Complete session triggers post-processing done', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('completed');",
+                  "  pm.expect(res.postProcessingStatus).to.eql('done');",
+                  "  pm.expect(res.answeredCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-112 - State Transition Negative: Gọi /complete lần 2 trên phiên đã completed -> 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Re-complete completed session returns 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-113 - State Transition Negative: Gọi /abandon trên phiên đã completed -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Abandon completed session returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-114 - State Transition Negative: Gửi /answer vào phiên đã completed -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answer on completed session returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-115 - Integration Positive: Competency History ghi nhận XOR log adaptive_practice_update",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Competency XOR log recorded for adaptive practice', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const item = pm.response.json().items[0];",
+                  "  pm.expect(item.triggerType).to.eql('adaptive_practice_update');",
+                  "  pm.expect(item.attemptId).to.eql(null);",
+                  "  pm.expect(item.practiceSessionId).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-116 - Integration Positive: Study Roadmap item tự động chuyển sang completed sau khi hoàn thành phiên",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Roadmap item auto-completed via LearningActivityBus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const all = pm.response.json().roadmap.weeks.flatMap(w => w.items);",
+                  "  const item = all.find(i => i.id === pm.collectionVariables.get('firstPracticeRoadmapItemId'));",
+                  "  pm.expect(item.status).to.eql('completed');",
+                  "  pm.expect(item.linkedSessionId).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-117 - Rule #1002 Positive: Tạo phiên Part 1 (nullable content/option content) thành công",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[1],\"targetQuestionCount\":5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Part 1 session with nullable content returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.items.length).to.be.at.least(1);",
+                  "  pm.collectionVariables.set('part1SessionId', res.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-118 - State Transition Positive: Hủy phiên Part 1 (POST /abandon) -> status=abandoned",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{part1SessionId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Abandon Part 1 session returns 200 abandoned', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('abandoned');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-119 - State Transition Negative: Gọi /abandon lần 2 trên phiên đã abandoned -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{part1SessionId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Double abandon returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-120 - BVA Positive: Tạo phiên daily_recommended với targetQuestionCount=30 (biên trên hợp lệ)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/adaptive-practice/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"daily_recommended\",\"targetQuestionCount\":30}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('targetQuestionCount=30 returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('maxSessionId', pm.response.json().id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-121 - Positive: Hủy phiên targetQuestionCount=30 để giải phóng active slot cho bước Review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{maxSessionId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Abandon maxSessionId returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('abandoned');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Adaptive Practice History & Pagination",
+      "item": [
+        {
+          "name": "TC-S9-122 - Positive: GET /sessions/history mặc định trả về >= 3 phiên (không bị trùng route :id)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History default returns >= 3 sessions', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().total).to.be.at.least(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-123 - Positive: Lọc lịch sử theo status=completed",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?status=completed"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Filter status=completed returns only completed sessions', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.length).to.be.at.least(1);",
+                  "  items.forEach(i => pm.expect(i.status).to.eql('completed'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-124 - Positive: Lọc lịch sử theo status=abandoned",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?status=abandoned"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Filter status=abandoned returns only abandoned sessions', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.length).to.be.at.least(2);",
+                  "  items.forEach(i => pm.expect(i.status).to.eql('abandoned'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-125 - Positive: Lọc lịch sử kết hợp Pairwise mode=roadmap_item&status=completed",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?mode=roadmap_item&status=completed"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pairwise filter mode+status returns exact matches', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.length).to.be.at.least(1);",
+                  "  items.forEach(i => { pm.expect(i.mode).to.eql('roadmap_item'); pm.expect(i.status).to.eql('completed'); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-126 - BVA Positive: Phân trang history với biên page=1&limit=50 (max limit)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?page=1&limit=50"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History limit=50 boundary returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().limit).to.eql(50);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-127 - BVA Negative: Phân trang history với page=0 (dưới biên min 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?page=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History page=0 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-128 - BVA Negative: Phân trang history với limit=0 (dưới biên min 1) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?limit=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History limit=0 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-129 - BVA Negative: Phân trang history với limit=51 (vượt biên max 50) -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?limit=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History limit=51 returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-130 - Negative: Lọc history với status enum sai (\"finished\") -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?status=finished"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History invalid status returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-131 - Negative: Lọc history với mode enum sai (\"exam\") -> 400",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?mode=exam"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('History invalid mode returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-S9-132 - End-to-End Positive: Student Dashboard cuối luồng phản ánh Streak >= 1 & >= 2 Recent Activities",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{student1Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Final Dashboard reflects streak and >= 2 recent activities', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.studyStreak.studiedToday).to.eql(true);",
+                  "  pm.expect(res.studyStreak.currentStreakDays).to.be.at.least(1);",
+                  "  pm.expect(res.recentActivities.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

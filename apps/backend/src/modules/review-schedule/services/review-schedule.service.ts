@@ -21,6 +21,7 @@ import {
   addDaysDateVN,
   computeLeitnerTransition,
   getTodayDateVN,
+  normalizeDateOnly,
   ReviewOutcomeType,
 } from '../utils/leitner-scheduler.util';
 
@@ -103,7 +104,7 @@ export class ReviewScheduleService {
             ? {
                 boxLevel: existing.boxLevel,
                 status: existing.status,
-                dueDate: existing.dueDate ?? null,
+                dueDate: normalizeDateOnly(existing.dueDate),
                 lapseCount: existing.lapseCount,
                 reviewCount: existing.reviewCount,
                 lastReviewedAt: existing.lastReviewedAt ?? null,
@@ -268,7 +269,7 @@ export class ReviewScheduleService {
       .getRawMany<{
         partNumber: number | string;
         status: ReviewScheduleStatus;
-        dueDate: string | null;
+        dueDate: Date | string | null;
       }>();
 
     let overdueCount = 0;
@@ -279,7 +280,7 @@ export class ReviewScheduleService {
 
     for (const row of rows) {
       const partNumber = Number(row.partNumber);
-      const dueDate = row.dueDate ? String(row.dueDate).slice(0, 10) : null;
+      const dueDate = normalizeDateOnly(row.dueDate);
 
       if (row.status === ReviewScheduleStatus.MASTERED) {
         masteredCount += 1;
@@ -364,7 +365,7 @@ export class ReviewScheduleService {
   }
 
   private mapToItemDto(row: ReviewSchedule, todayVN: string): ReviewScheduleItemResponseDto {
-    const dueDate = row.dueDate ? String(row.dueDate).slice(0, 10) : null;
+    const dueDate = normalizeDateOnly(row.dueDate);
     const isOverdue =
       row.status === ReviewScheduleStatus.ACTIVE && dueDate !== null && dueDate < todayVN;
 

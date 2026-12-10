@@ -1,0 +1,1017 @@
+{
+  "info": {
+    "_postman_id": "f9a1b2c3-4d5e-4f6a-8b9c-0123456789ab",
+    "name": "TOEIC Path AI - Sprint 9 Comprehensive Master E2E Collection (Adaptive Practice, Review Schedule, Study Roadmap & Student Dashboard)",
+    "description": "Master Postman Automated Test Collection kiểm thử toàn diện 14 endpoints Sprint 9: Adaptive Practice (UC32/UC33), Review Schedule (UC36), Study Roadmap (UC34/UC35), Student Dashboard (UC09), Cold Start, Optimistic Locking, Zero Answer Leakage, Competency XOR & RBAC. Tuân thủ Rule #777, #1001, #1002, #1003.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date();",
+          "function utcDateOffset(days) {",
+          "  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days));",
+          "  const y = d.getUTCFullYear();",
+          "  const m = String(d.getUTCMonth() + 1).padStart(2, '0');",
+          "  const day = String(d.getUTCDate()).padStart(2, '0');",
+          "  return `${y}-${m}-${day}`;",
+          "}",
+          "pm.collectionVariables.set('validTargetExamDate', utcDateOffset(60));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1", "type": "string" },
+    { "key": "student1Email", "value": "spr9.student1@example.com", "type": "string" },
+    { "key": "student2Email", "value": "spr9.student2@example.com", "type": "string" },
+    { "key": "teacherEmail", "value": "spr9.teacher@example.com", "type": "string" },
+    { "key": "testPassword", "value": "Password123!", "type": "string" },
+    { "key": "student1Token", "value": "", "type": "string" },
+    { "key": "student2Token", "value": "", "type": "string" },
+    { "key": "teacherToken", "value": "", "type": "string" },
+    { "key": "validTargetExamDate", "value": "", "type": "string" },
+    { "key": "firstPracticeRoadmapItemId", "value": "", "type": "string" },
+    { "key": "secondRoadmapItemId", "value": "", "type": "string" },
+    { "key": "secondRoadmapItemVersion", "value": "1", "type": "string" },
+    { "key": "activeSessionId", "value": "", "type": "string" },
+    { "key": "item0Id", "value": "", "type": "string" },
+    { "key": "item0Opt0Id", "value": "", "type": "string" },
+    { "key": "item1Id", "value": "", "type": "string" },
+    { "key": "item1Opt0Id", "value": "", "type": "string" },
+    { "key": "item2Id", "value": "", "type": "string" },
+    { "key": "item2Opt0Id", "value": "", "type": "string" },
+    { "key": "reviewScheduleId", "value": "", "type": "string" },
+    { "key": "reviewSessionId", "value": "", "type": "string" },
+    { "key": "reviewItem0Id", "value": "", "type": "string" },
+    { "key": "reviewItem0Opt0Id", "value": "", "type": "string" },
+    { "key": "abandonSessionId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "01.1 - Login Student 1",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student1Email}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Student 1 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student1Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.2 - Login Student 2",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student2Email}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Student 2 returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('student2Token', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.3 - Login Teacher",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{teacherEmail}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Teacher returns 200 and accessToken', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accessToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('teacherToken', res.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Cold Start Verification (Student 2)",
+      "item": [
+        {
+          "name": "02.1 - Dashboard Cold Start (Student 2)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student2Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cold Start Dashboard returns 200 with clean empty state', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goalProgress.hasGoal).to.eql(false);",
+                  "  pm.expect(res.todayPlan.activeRoadmap).to.eql(null);",
+                  "  pm.expect(res.studyStreak.currentStreakDays).to.eql(0);",
+                  "  pm.expect(res.recentActivities).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.2 - Study Roadmap Cold Start (Student 2)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student2Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cold Start Roadmap returns 200 with hasRoadmap false', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(false);",
+                  "  pm.expect(res.roadmap).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.3 - Review Schedule Empty (Student 2)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student2Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/review-schedules/me?bucket=due"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cold Start Review Schedule returns 200 empty', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.total).to.eql(0);",
+                  "  pm.expect(res.items).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.4 - Start Review with No Due Items returns 404",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student2Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"targetQuestionCount\":5}" },
+            "url": "{{baseUrl}}/review-schedules/start-review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Start review with 0 due items returns 404 ERR_NO_DUE_REVIEWS', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.errorCode).to.eql('ERR_NO_DUE_REVIEWS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Goal & Study Roadmap Setup (Student 1)",
+      "item": [
+        {
+          "name": "03.1 - Upsert Learning Goal (Student 1)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"targetScore\":750,\"dailyStudyMinutes\":45,\"weeklyStudyDays\":3,\"focusMode\":\"reading\"}"
+            },
+            "url": "{{baseUrl}}/learning-goals/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Upsert Learning Goal returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goal ? res.goal.targetScore : res.targetScore).to.eql(750);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.2 - Generate Study Roadmap",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"durationWeeks\":2}" },
+            "url": "{{baseUrl}}/study-roadmaps/generate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Generate Roadmap returns 201 with weeks and items', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  pm.expect(res.roadmap.weeks.length).to.be.at.least(1);",
+                  "  const allItems = res.roadmap.weeks.flatMap(w => w.items);",
+                  "  const firstPractice = allItems.find(i => i.itemType === 'adaptive_practice');",
+                  "  const secondItem = allItems.find(i => i.id !== firstPractice.id);",
+                  "  pm.expect(firstPractice).to.be.an('object');",
+                  "  pm.expect(secondItem).to.be.an('object');",
+                  "  pm.collectionVariables.set('firstPracticeRoadmapItemId', firstPractice.id);",
+                  "  pm.collectionVariables.set('secondRoadmapItemId', secondItem.id);",
+                  "  pm.collectionVariables.set('secondRoadmapItemVersion', String(secondItem.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.3 - Get Active Study Roadmap",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Get Active Roadmap returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  pm.expect(res.roadmap.id).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Adaptive Practice Closed Loop (Student 1)",
+      "item": [
+        {
+          "name": "04.1 - Start Adaptive Practice (roadmap_item) & Zero Answer Leakage",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"roadmapItemId\":\"{{firstPracticeRoadmapItemId}}\",\"targetQuestionCount\":5}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Start session returns 201 and enforces Zero Answer Leakage', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('in_progress');",
+                  "  pm.expect(res.items.length).to.be.at.least(3);",
+                  "  for (const item of res.items) {",
+                  "    pm.expect(item.correctOptionId).to.be.undefined;",
+                  "    pm.expect(item.explanation).to.be.undefined;",
+                  "    for (const opt of item.options) {",
+                  "      pm.expect(opt.isCorrect).to.be.undefined;",
+                  "    }",
+                  "  }",
+                  "  pm.collectionVariables.set('activeSessionId', res.id);",
+                  "  pm.collectionVariables.set('item0Id', res.items[0].id);",
+                  "  pm.collectionVariables.set('item0Opt0Id', res.items[0].options[0].id);",
+                  "  pm.collectionVariables.set('item1Id', res.items[1].id);",
+                  "  pm.collectionVariables.set('item1Opt0Id', res.items[1].options[0].id);",
+                  "  pm.collectionVariables.set('item2Id', res.items[2].id);",
+                  "  pm.collectionVariables.set('item2Opt0Id', res.items[2].options[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.2 - Conflict 409 When Starting Second Session Without resumeIfActive",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[5],\"targetQuestionCount\":5}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Second session without resumeIfActive returns 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.3 - Resume Active Session 200 (resumeIfActive: true)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mode\":\"roadmap_item\",\"roadmapItemId\":\"{{firstPracticeRoadmapItemId}}\",\"targetQuestionCount\":5,\"resumeIfActive\":true}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Resume active session returns 200 with same session ID', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.id).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.4 - Get Session Detail (Zero Answer Leakage)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Get session detail returns 200 with Zero Answer Leakage', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.id).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "  pm.expect(res.items[0].correctOptionId).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.5 - Submit Answer Item 0 (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit Answer Item 0 returns 200 and reveals grading', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.isCorrect).to.be.a('boolean');",
+                  "  pm.expect(res.correctOptionId).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.6 - Double-Submit Item 0 returns 409",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item0Opt0Id}}\",\"timeSpentSeconds\":10}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item0Id}}/answer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Double-submit same item returns 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.7 - Submit Answer Item 1 (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item1Opt0Id}}\",\"timeSpentSeconds\":12}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item1Id}}/answer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit Answer Item 1 returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.8 - Submit Answer Item 2 (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{item2Opt0Id}}\",\"timeSpentSeconds\":14}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/items/{{item2Id}}/answer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Submit Answer Item 2 returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.9 - Complete Adaptive Practice Session (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{activeSessionId}}/complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Complete session returns 200 with postProcessingStatus done', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('completed');",
+                  "  pm.expect(res.postProcessingStatus).to.eql('done');",
+                  "  pm.expect(res.answeredCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.10 - Verify Competency XOR History",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/competency-profile/me/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Competency history contains XOR adaptive_practice_update log', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.items.length).to.be.at.least(1);",
+                  "  pm.expect(res.items[0].triggerType).to.eql('adaptive_practice_update');",
+                  "  pm.expect(res.items[0].attemptId).to.eql(null);",
+                  "  pm.expect(res.items[0].practiceSessionId).to.eql(pm.collectionVariables.get('activeSessionId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Review Schedule (Leitner & Status Toggle)",
+      "item": [
+        {
+          "name": "05.1 - Get Due Review Schedules (Pre-seeded)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/review-schedules/me?bucket=due"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Due review schedules returns pre-seeded overdue & dueToday items', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.summary.overdueCount).to.be.at.least(1);",
+                  "  pm.expect(res.summary.dueTodayCount).to.be.at.least(1);",
+                  "  pm.expect(res.items.length).to.be.at.least(2);",
+                  "  pm.expect(res.items[0].correctOptionId).to.be.undefined;",
+                  "  pm.collectionVariables.set('reviewScheduleId', res.items[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.2 - Start Review Session (review_due)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"targetQuestionCount\":5}" },
+            "url": "{{baseUrl}}/review-schedules/start-review"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Start review session returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.mode).to.eql('review_due');",
+                  "  pm.expect(res.items.length).to.be.at.least(1);",
+                  "  pm.collectionVariables.set('reviewSessionId', res.id);",
+                  "  pm.collectionVariables.set('reviewItem0Id', res.items[0].id);",
+                  "  pm.collectionVariables.set('reviewItem0Opt0Id', res.items[0].options[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.3 - Answer Review Item 0",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selectedOptionId\":\"{{reviewItem0Opt0Id}}\",\"timeSpentSeconds\":8}"
+            },
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{reviewSessionId}}/items/{{reviewItem0Id}}/answer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Answer review item returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.4 - Complete Review Session",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{reviewSessionId}}/complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Complete review session returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('completed');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.5 - Suspend Review Schedule Item",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"suspended\"}" },
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Suspend review item returns 200 with suspended status', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('suspended');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.6 - Reactivate Review Schedule Item",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"active\"}" },
+            "url": "{{baseUrl}}/review-schedules/{{reviewScheduleId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reactivate review item returns 200 with active status', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('active');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Roadmap Optimistic Lock, Rebalance, Abandon, History & Dashboard",
+      "item": [
+        {
+          "name": "06.1 - Roadmap Item Status Stale Version returns 409",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"in_progress\",\"version\":99}" },
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Stale version returns 409 Optimistic Lock conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.2 - Roadmap Item Status Valid Version returns 200",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"in_progress\",\"version\":{{secondRoadmapItemVersion}}}" },
+            "url": "{{baseUrl}}/study-roadmaps/items/{{secondRoadmapItemId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Valid version updates roadmap item to in_progress', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "  const allItems = res.roadmap.weeks.flatMap(w => w.items);",
+                  "  const updated = allItems.find(i => i.id === pm.collectionVariables.get('secondRoadmapItemId'));",
+                  "  pm.expect(updated).to.be.an('object');",
+                  "  pm.expect(updated.status).to.eql('in_progress');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.3 - Rebalance Study Roadmap",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{baseUrl}}/study-roadmaps/rebalance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rebalance returns 200 with active roadmap', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.hasRoadmap).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.4 - Start Part 1 Session (Nullable Content #1002)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"mode\":\"part_focus\",\"partNumbers\":[1],\"targetQuestionCount\":5}" },
+            "url": "{{baseUrl}}/adaptive-practice/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Start Part 1 session returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.items.length).to.be.at.least(1);",
+                  "  pm.collectionVariables.set('abandonSessionId', res.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.5 - Abandon Adaptive Session",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/{{abandonSessionId}}/abandon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Abandon session returns 200 with abandoned status', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.status).to.eql('abandoned');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.6 - Get Practice Session History",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history?page=1&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('History endpoint returns 200 with >= 3 sessions', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.total).to.be.at.least(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.7 - Student Dashboard Reflects Streak & Recent Activity",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{student1Token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Student Dashboard returns 200 with active goal, roadmap & streak', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.goalProgress.hasGoal).to.eql(true);",
+                  "  pm.expect(res.todayPlan.activeRoadmap).to.be.an('object');",
+                  "  pm.expect(res.studyStreak.studiedToday).to.eql(true);",
+                  "  pm.expect(res.studyStreak.currentStreakDays).to.be.at.least(1);",
+                  "  pm.expect(res.recentActivities.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - RBAC Guardrails (Teacher -> 403)",
+      "item": [
+        {
+          "name": "07.1 - Teacher Blocked on Student Dashboard (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{teacherToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher gets 403 on Student Dashboard', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07.2 - Teacher Blocked on Study Roadmap (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{teacherToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/study-roadmaps/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher gets 403 on Study Roadmap', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07.3 - Teacher Blocked on Review Schedules (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{teacherToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/review-schedules/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher gets 403 on Review Schedules', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07.4 - Teacher Blocked on Practice History (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{teacherToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/adaptive-practice/sessions/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Teacher gets 403 on Practice History', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
