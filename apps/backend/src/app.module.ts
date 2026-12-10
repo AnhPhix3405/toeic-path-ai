@@ -36,6 +36,7 @@ import { PlacementTestsModule } from './modules/placement-tests/placement-tests.
 import { LearningActivityModule } from './modules/learning-activity/learning-activity.module';
 import { AdaptivePracticeModule } from './modules/adaptive-practice/adaptive-practice.module';
 import { ReviewScheduleModule } from './modules/review-schedule/review-schedule.module';
+import { StudyRoadmapModule } from './modules/study-roadmap/study-roadmap.module';
 
 @Module({
   imports: [
@@ -104,6 +105,7 @@ import { ReviewScheduleModule } from './modules/review-schedule/review-schedule.
     LearningActivityModule,
     AdaptivePracticeModule,
     ReviewScheduleModule,
+    StudyRoadmapModule,
   ],
   controllers: [AppController],
   providers: [AppService],
