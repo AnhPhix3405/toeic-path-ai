@@ -59,6 +59,7 @@ function formatSegmentLabel(segment: string, prevSegment?: string): string {
   if (UUID_SEGMENT_REGEX.test(segment)) {
     if (prevSegment === "exams") return "Chi tiết đề thi";
     if (prevSegment === "exam-attempts") return "Phiên làm bài";
+    if (prevSegment === "practice") return "Phiên luyện tập";
     if (prevSegment === "questions") return "Chi tiết câu hỏi";
     if (prevSegment === "question-groups") return "Chi tiết nhóm câu hỏi";
     return "Chi tiết";
