@@ -74,6 +74,9 @@ export function useStartExamAttempt() {
       queryClient.invalidateQueries({
         queryKey: ["public-exams"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["placement-tests"],
+      });
     },
   });
 }
@@ -96,6 +99,9 @@ export function useAbandonExamAttempt() {
       });
       queryClient.invalidateQueries({
         queryKey: ["public-exams"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["placement-tests"],
       });
     },
   });
@@ -125,6 +131,9 @@ export function useSubmitExamAttempt() {
       queryClient.invalidateQueries({ queryKey: examAttemptKeys.all });
       queryClient.invalidateQueries({ queryKey: ["exam-overview"] });
       queryClient.invalidateQueries({ queryKey: ["public-exams"] });
+      queryClient.invalidateQueries({ queryKey: ["competency-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["placement-tests"] });
+      queryClient.invalidateQueries({ queryKey: ["learning-goals"] });
     },
   });
 }

@@ -12,6 +12,8 @@ const segmentLabels: Record<string, string> = {
   exams: "Đề thi",
   practice: "Luyện tập thích ứng",
   "learning-path": "Lộ trình cá nhân",
+  "learning-goal": "Mục tiêu học tập",
+  "placement-test": "Đánh giá đầu vào",
   "ai-tutor": "Trợ giảng AI",
   results: "Kết quả & Lời giải",
   "review-schedule": "Lịch ôn tập",

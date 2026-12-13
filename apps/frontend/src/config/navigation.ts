@@ -18,6 +18,8 @@ import {
   Compass,
   Info,
   Flag,
+  Target,
+  ClipboardCheck,
 } from "lucide-react";
 import { NavItem, NavSection, UserRole } from "@/types/navigation";
 
@@ -66,6 +68,16 @@ export const studentNavSections: NavSection[] = [
         title: "Hồ sơ năng lực",
         href: "/competency",
         icon: Award,
+      },
+      {
+        title: "Mục tiêu học tập",
+        href: "/learning-goal",
+        icon: Target,
+      },
+      {
+        title: "Đánh giá đầu vào",
+        href: "/placement-test",
+        icon: ClipboardCheck,
       },
     ],
   },

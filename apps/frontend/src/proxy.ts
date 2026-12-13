@@ -25,6 +25,8 @@ const studentRoutes = [
   "/dashboard",
   "/practice",
   "/learning-path",
+  "/learning-goal",
+  "/placement-test",
   "/ai-tutor",
   "/results",
   "/competency",
