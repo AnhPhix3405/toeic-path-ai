@@ -457,10 +457,10 @@ describe('MediaService', () => {
       questionRepo.findOneBy!.mockResolvedValue({
         id: questionId,
         status: QuestionStatus.DRAFT,
-      } as Question);
+      });
       questionGroupRepo.findOneBy!.mockResolvedValue({
         id: questionGroupId,
-      } as QuestionGroup);
+      });
       questionRepo.count!.mockResolvedValue(0);
     });
 
@@ -469,14 +469,14 @@ describe('MediaService', () => {
         id: questionId,
         questionGroupId: null,
         part: { partNumber: 1 },
-      } as Question);
+      });
       mediaRepo.findActiveByQuestionId!.mockResolvedValue([
         { id: 'img-1', resourceType: MediaResourceType.IMAGE } as MediaResource,
       ]);
 
-      await expect(
-        service.confirmUpload(userId, { ...imagePayload, questionId }),
-      ).rejects.toThrow(/Part 1 chỉ cho phép tối đa 1 tệp hình ảnh/);
+      await expect(service.confirmUpload(userId, { ...imagePayload, questionId })).rejects.toThrow(
+        /Part 1 chỉ cho phép tối đa 1 tệp hình ảnh/,
+      );
     });
 
     it('Part 2: rejects image upload and allows 1 audio upload', async () => {
@@ -484,11 +484,11 @@ describe('MediaService', () => {
         id: questionId,
         questionGroupId: null,
         part: { partNumber: 2 },
-      } as Question);
+      });
 
-      await expect(
-        service.confirmUpload(userId, { ...imagePayload, questionId }),
-      ).rejects.toThrow(/Part 2 không cho phép tải lên hình ảnh/);
+      await expect(service.confirmUpload(userId, { ...imagePayload, questionId })).rejects.toThrow(
+        /Part 2 không cho phép tải lên hình ảnh/,
+      );
 
       const res = await service.confirmUpload(userId, { ...audioPayload, questionId });
       expect(res.resourceType).toBe(MediaResourceType.AUDIO);
@@ -499,11 +499,11 @@ describe('MediaService', () => {
         id: questionId,
         questionGroupId,
         part: { partNumber: 3 },
-      } as Question);
+      });
 
-      await expect(
-        service.confirmUpload(userId, { ...audioPayload, questionId }),
-      ).rejects.toThrow(/Câu hỏi con thuộc Part 3 không được phép tải lên audio/);
+      await expect(service.confirmUpload(userId, { ...audioPayload, questionId })).rejects.toThrow(
+        /Câu hỏi con thuộc Part 3 không được phép tải lên audio/,
+      );
 
       questionRepo.find!.mockResolvedValue([
         { id: questionId, questionGroupId, part: { partNumber: 4 } } as Question,
@@ -529,14 +529,14 @@ describe('MediaService', () => {
         id: questionId,
         questionGroupId: null,
         part: { partNumber: 5 },
-      } as Question);
+      });
 
-      await expect(
-        service.confirmUpload(userId, { ...imagePayload, questionId }),
-      ).rejects.toThrow(/Part 5 không cho phép tải lên hình ảnh/);
-      await expect(
-        service.confirmUpload(userId, { ...audioPayload, questionId }),
-      ).rejects.toThrow(/Part 5 không cho phép tải lên audio/);
+      await expect(service.confirmUpload(userId, { ...imagePayload, questionId })).rejects.toThrow(
+        /Part 5 không cho phép tải lên hình ảnh/,
+      );
+      await expect(service.confirmUpload(userId, { ...audioPayload, questionId })).rejects.toThrow(
+        /Part 5 không cho phép tải lên audio/,
+      );
     });
 
     it('Part 6/7: rejects child question image, allows up to 5 images on group, rejects 6th image and audio', async () => {
@@ -544,11 +544,11 @@ describe('MediaService', () => {
         id: questionId,
         questionGroupId,
         part: { partNumber: 6 },
-      } as Question);
+      });
 
-      await expect(
-        service.confirmUpload(userId, { ...imagePayload, questionId }),
-      ).rejects.toThrow(/Câu hỏi con thuộc Part 6 không được phép tải lên hình ảnh/);
+      await expect(service.confirmUpload(userId, { ...imagePayload, questionId })).rejects.toThrow(
+        /Câu hỏi con thuộc Part 6 không được phép tải lên hình ảnh/,
+      );
 
       questionRepo.find!.mockResolvedValue([
         { id: questionId, questionGroupId, part: { partNumber: 7 } } as Question,
@@ -562,7 +562,7 @@ describe('MediaService', () => {
         Array.from({ length: 4 }, (_, i) => ({
           id: `img-${i}`,
           resourceType: MediaResourceType.IMAGE,
-        })) as MediaResource[],
+        })),
       );
       const fifth = await service.confirmUpload(userId, { ...imagePayload, questionGroupId });
       expect(fifth.resourceType).toBe(MediaResourceType.IMAGE);
@@ -571,7 +571,7 @@ describe('MediaService', () => {
         Array.from({ length: 5 }, (_, i) => ({
           id: `img-${i}`,
           resourceType: MediaResourceType.IMAGE,
-        })) as MediaResource[],
+        })),
       );
       await expect(
         service.confirmUpload(userId, { ...imagePayload, questionGroupId }),

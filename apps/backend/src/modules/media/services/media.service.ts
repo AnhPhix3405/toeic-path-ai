@@ -331,8 +331,7 @@ export class MediaService {
       }
 
       const rule = PART_MEDIA_LIMITS[partNumber].question;
-      const maxAllowed =
-        resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
+      const maxAllowed = resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
 
       if (maxAllowed === 0) {
         if (question.questionGroupId || [3, 4, 6, 7].includes(partNumber)) {
@@ -370,8 +369,7 @@ export class MediaService {
       }
 
       const rule = PART_MEDIA_LIMITS[partNumber].questionGroup;
-      const maxAllowed =
-        resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
+      const maxAllowed = resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
 
       if (maxAllowed === 0) {
         throw new BadRequestException(
