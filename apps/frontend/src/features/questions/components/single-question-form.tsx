@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FieldErrors, Resolver, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,6 +55,7 @@ export function SingleQuestionForm({
   mode = "create",
 }: SingleQuestionFormProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
@@ -65,6 +66,19 @@ export function SingleQuestionForm({
     mode === "edit" &&
     (initialQuestion?.status === "published" ||
       initialQuestion?.status === "pending_review");
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (isReadOnly || isSubmitting || isMediaModalOpen) return;
+        formRef.current?.requestSubmit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isReadOnly, isSubmitting, isMediaModalOpen]);
 
   // Media Query & Mutation
   const questionId = initialQuestion?.id;
@@ -265,6 +279,7 @@ export function SingleQuestionForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onInvalid)}
       className="space-y-6"
@@ -551,7 +566,12 @@ export function SingleQuestionForm({
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-2" />
-                    {mode === "create" ? "Lưu câu hỏi mới" : "Cập nhật câu hỏi"}
+                    <span>
+                      {mode === "create" ? "Lưu câu hỏi mới" : "Cập nhật câu hỏi"}
+                    </span>
+                    <kbd className="ml-2 hidden sm:inline-flex items-center rounded border border-white/30 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white/95">
+                      Ctrl+S
+                    </kbd>
                   </>
                 )}
               </Button>

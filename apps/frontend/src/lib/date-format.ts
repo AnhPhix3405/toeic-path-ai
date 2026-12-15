@@ -42,11 +42,33 @@ export function formatDateTimeVN(
   fallback = "—"
 ): string {
   if (!value) return fallback;
+
+  const datePart = formatDateVN(value, fallback);
   const parsed = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(parsed.getTime())) return fallback;
 
-  const datePart = formatDateVN(parsed, fallback);
   const hours = String(parsed.getHours()).padStart(2, "0");
   const minutes = String(parsed.getMinutes()).padStart(2, "0");
   return `${datePart} ${hours}:${minutes}`;
+}
+
+export function parseDateVNToISO(value: string): string | null {
+  const trimmed = value.trim();
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }

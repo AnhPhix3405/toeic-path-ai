@@ -88,6 +88,7 @@ describe("LearningGoalPageView (UC07)", () => {
 
     render(<LearningGoalPageView />);
     expect(screen.getByLabelText(/Điểm TOEIC mục tiêu/i)).toHaveValue(750);
+    expect(screen.getByLabelText(/Ngày thi dự kiến/i)).toHaveValue("30/06/2027");
     expect(screen.getByText("30/06/2027")).toBeInTheDocument();
     expect(screen.getByText(/Cần tăng \+150 điểm/i)).toBeInTheDocument();
 
@@ -128,6 +129,10 @@ describe("LearningGoalPageView (UC07)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "750" }));
     fireEvent.click(screen.getByRole("radio", { name: /Tập trung Đọc/i }));
+    fireEvent.change(screen.getByLabelText(/Ngày thi dự kiến/i), {
+      target: { value: "15082027" },
+    });
+    expect(screen.getByLabelText(/Ngày thi dự kiến/i)).toHaveValue("15/08/2027");
     fireEvent.click(
       screen.getByRole("button", { name: /Lưu mục tiêu học tập/i })
     );
@@ -136,6 +141,7 @@ describe("LearningGoalPageView (UC07)", () => {
       expect(mockMutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           targetScore: 750,
+          targetExamDate: "2027-08-15",
           dailyStudyMinutes: 45,
           weeklyStudyDays: 5,
           focusMode: "reading",

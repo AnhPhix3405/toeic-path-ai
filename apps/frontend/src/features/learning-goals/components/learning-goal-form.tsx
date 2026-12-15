@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BookOpen, Headphones, Loader2, Save, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DateInputVN } from "@/components/ui/date-input-vn";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { addDaysUTC, addYearsUTC, getTodayDateUTC } from "@/lib/date-format";
@@ -287,19 +288,24 @@ export function LearningGoalForm({
                   (tùy chọn)
                 </span>
               </label>
-              <Input
-                id="targetExamDate"
-                type="date"
-                min={minExamDate}
-                max={maxExamDate}
-                aria-invalid={Boolean(errors.targetExamDate)}
-                aria-describedby={
-                  errors.targetExamDate ? "targetExamDate-error" : undefined
-                }
-                className="min-h-[44px]"
-                {...register("targetExamDate", {
-                  setValueAs: (v) => (v === "" ? null : v),
-                })}
+              <Controller
+                control={control}
+                name="targetExamDate"
+                render={({ field }) => (
+                  <DateInputVN
+                    id="targetExamDate"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    min={minExamDate}
+                    max={maxExamDate}
+                    aria-invalid={Boolean(errors.targetExamDate)}
+                    aria-describedby={
+                      errors.targetExamDate ? "targetExamDate-error" : undefined
+                    }
+                    className="min-h-[44px]"
+                  />
+                )}
               />
               {errors.targetExamDate && (
                 <p

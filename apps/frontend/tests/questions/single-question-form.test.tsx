@@ -169,4 +169,57 @@ describe("SingleQuestionForm Component", () => {
       "Có dấu hiệu thì hiện tại đơn"
     );
   });
+
+  it("submits edit form on Ctrl+S shortcut and ignores Ctrl+S in read-only mode", async () => {
+    const draftQuestion: Question = {
+      id: "q-shortcut",
+      questionCode: "Q-00099",
+      content: "The manager _____ the report before the meeting.",
+      questionType: "single_choice",
+      status: "draft",
+      groupOrder: null,
+      explanation: null,
+      options: [
+        { id: "o-1", label: "A", content: "reviewed", isCorrect: true, position: 1 },
+        { id: "o-2", label: "B", content: "reviewing", isCorrect: false, position: 2 },
+        { id: "o-3", label: "C", content: "reviews", isCorrect: false, position: 3 },
+        { id: "o-4", label: "D", content: "review", isCorrect: false, position: 4 },
+      ],
+      part: mockParts[0],
+      difficulty: "medium",
+      topics: [],
+      skills: [],
+      createdAt: "2026-03-01T00:00:00Z",
+      updatedAt: "2026-03-01T00:00:00Z",
+    };
+
+    vi.mocked(questionsService.updateQuestion).mockResolvedValue(draftQuestion);
+    vi.mocked(questionsService.updateClassification).mockResolvedValue(draftQuestion);
+    vi.mocked(questionsService.setCorrectAnswer).mockResolvedValue(draftQuestion.options[0]);
+
+    const { unmount } = renderWithQuery(
+      <SingleQuestionForm mode="edit" initialQuestion={draftQuestion} />
+    );
+
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+
+    await waitFor(() => {
+      expect(questionsService.updateQuestion).toHaveBeenCalledWith("q-shortcut", {
+        content: "The manager _____ the report before the meeting.",
+        explanation: undefined,
+      });
+    });
+
+    unmount();
+    vi.clearAllMocks();
+
+    renderWithQuery(
+      <SingleQuestionForm
+        mode="edit"
+        initialQuestion={{ ...draftQuestion, status: "published" }}
+      />
+    );
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    expect(questionsService.updateQuestion).not.toHaveBeenCalled();
+  });
 });
