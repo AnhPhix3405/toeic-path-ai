@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
-import { MEDIA_LIMITS } from '../../../config/media.config';
+import { MEDIA_LIMITS, PART_MEDIA_LIMITS } from '../../../config/media.config';
 import { STORAGE_SERVICE } from '../../storage/storage.constants';
 import type { StorageService } from '../../storage/interfaces/storage-service.interface';
 import { Question } from '../../questions/entities/question.entity';
@@ -115,9 +115,10 @@ export class MediaService {
       (dto.resourceType === MediaResourceType.AUDIO ? 'audio/mpeg' : 'image/jpeg');
     this.validateQuotaAndMime(dto.resourceType, mimeType, metadata.sizeBytes, dto.fileName);
 
-    // Whitelist check if target is provided
+    // Whitelist check & Part upload limit rules if target is provided
     if (dto.questionId || dto.questionGroupId) {
       await this.validateTargetAllowed(dto.questionId, dto.questionGroupId);
+      await this.validatePartMediaLimit(dto.resourceType, dto.questionId, dto.questionGroupId);
     }
 
     const media = this.mediaRepo.create({
@@ -180,9 +181,15 @@ export class MediaService {
       await this.validateTargetAllowed(media.questionId, media.questionGroupId);
     }
 
-    // Check if new target allows modification
+    // Check if new target allows modification & satisfies Part media limits
     if (dto.questionId || dto.questionGroupId) {
       await this.validateTargetAllowed(dto.questionId, dto.questionGroupId);
+      await this.validatePartMediaLimit(
+        media.resourceType,
+        dto.questionId,
+        dto.questionGroupId,
+        media.id,
+      );
     }
 
     media.questionId = dto.questionId ?? null;
@@ -294,6 +301,93 @@ export class MediaService {
       if (invalidCount > 0) {
         throw new BadRequestException(
           'Không thể thao tác tài nguyên của nhóm câu hỏi có chứa câu hỏi đang chờ duyệt (pending_review) hoặc đã xuất bản (published).',
+        );
+      }
+    }
+  }
+
+  private async validatePartMediaLimit(
+    resourceType: MediaResourceType,
+    questionId?: string | null,
+    questionGroupId?: string | null,
+    excludeMediaId?: string,
+  ): Promise<void> {
+    const typeLabel = resourceType === MediaResourceType.IMAGE ? 'hình ảnh' : 'audio';
+
+    if (questionId) {
+      const question = await this.questionRepo.findOne({
+        where: { id: questionId },
+        relations: { part: true },
+      });
+      if (!question) {
+        throw new NotFoundException('Câu hỏi không tồn tại.');
+      }
+
+      const partNumber = question.part?.partNumber ?? null;
+      if (!partNumber || !PART_MEDIA_LIMITS[partNumber]) {
+        throw new BadRequestException(
+          'Vui lòng gán Part TOEIC cho câu hỏi trước khi tải lên tài nguyên.',
+        );
+      }
+
+      const rule = PART_MEDIA_LIMITS[partNumber].question;
+      const maxAllowed =
+        resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
+
+      if (maxAllowed === 0) {
+        if (question.questionGroupId || [3, 4, 6, 7].includes(partNumber)) {
+          throw new BadRequestException(
+            `Câu hỏi con thuộc Part ${partNumber} không được phép tải lên ${typeLabel}. Vui lòng tải lên ở Nhóm câu hỏi.`,
+          );
+        }
+        throw new BadRequestException(`Part ${partNumber} không cho phép tải lên ${typeLabel}.`);
+      }
+
+      const existingItems = (await this.mediaRepo.findActiveByQuestionId(questionId)) ?? [];
+      const existingCount = existingItems.filter(
+        (item) => item.resourceType === resourceType && item.id !== excludeMediaId,
+      ).length;
+
+      if (existingCount >= maxAllowed) {
+        throw new BadRequestException(
+          `Part ${partNumber} chỉ cho phép tối đa ${maxAllowed} tệp ${typeLabel} cho mỗi câu hỏi.`,
+        );
+      }
+    }
+
+    if (questionGroupId) {
+      const childQuestions =
+        (await this.questionRepo.find({
+          where: { questionGroupId },
+          relations: { part: true },
+        })) ?? [];
+      const partNumber = childQuestions.find((q) => q.part?.partNumber)?.part?.partNumber ?? null;
+
+      if (!partNumber || !PART_MEDIA_LIMITS[partNumber]) {
+        throw new BadRequestException(
+          'Vui lòng thêm ít nhất 1 câu hỏi con (có phân loại Part 3, 4, 6 hoặc 7) vào nhóm trước khi tải lên tài nguyên.',
+        );
+      }
+
+      const rule = PART_MEDIA_LIMITS[partNumber].questionGroup;
+      const maxAllowed =
+        resourceType === MediaResourceType.IMAGE ? rule.maxImage : rule.maxAudio;
+
+      if (maxAllowed === 0) {
+        throw new BadRequestException(
+          `Nhóm câu hỏi Part ${partNumber} không cho phép tải lên ${typeLabel}.`,
+        );
+      }
+
+      const existingItems =
+        (await this.mediaRepo.findActiveByQuestionGroupId(questionGroupId)) ?? [];
+      const existingCount = existingItems.filter(
+        (item) => item.resourceType === resourceType && item.id !== excludeMediaId,
+      ).length;
+
+      if (existingCount >= maxAllowed) {
+        throw new BadRequestException(
+          `Nhóm câu hỏi Part ${partNumber} chỉ cho phép tối đa ${maxAllowed} tệp ${typeLabel}.`,
         );
       }
     }

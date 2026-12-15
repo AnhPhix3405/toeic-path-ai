@@ -20,3 +20,39 @@ export const MEDIA_LIMITS = {
   },
   PRESIGNED_URL_TTL_SECONDS: 900, // 15 minutes
 } as const;
+
+export interface PartMediaLimitRule {
+  question: { maxImage: number; maxAudio: number };
+  questionGroup: { maxImage: number; maxAudio: number };
+}
+
+export const PART_MEDIA_LIMITS: Record<number, PartMediaLimitRule> = {
+  1: {
+    question: { maxImage: 1, maxAudio: 1 },
+    questionGroup: { maxImage: 0, maxAudio: 0 },
+  },
+  2: {
+    question: { maxImage: 0, maxAudio: 1 },
+    questionGroup: { maxImage: 0, maxAudio: 0 },
+  },
+  3: {
+    question: { maxImage: 0, maxAudio: 0 },
+    questionGroup: { maxImage: 0, maxAudio: 1 },
+  },
+  4: {
+    question: { maxImage: 0, maxAudio: 0 },
+    questionGroup: { maxImage: 0, maxAudio: 1 },
+  },
+  5: {
+    question: { maxImage: 0, maxAudio: 0 },
+    questionGroup: { maxImage: 0, maxAudio: 0 },
+  },
+  6: {
+    question: { maxImage: 0, maxAudio: 0 },
+    questionGroup: { maxImage: 5, maxAudio: 0 },
+  },
+  7: {
+    question: { maxImage: 0, maxAudio: 0 },
+    questionGroup: { maxImage: 5, maxAudio: 0 },
+  },
+};
