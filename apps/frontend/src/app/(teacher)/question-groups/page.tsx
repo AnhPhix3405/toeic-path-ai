@@ -18,7 +18,7 @@ export default function QuestionGroupsPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Quản lý nhóm câu hỏi (Passage Groups)
+              Quản lý nhóm câu hỏi
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Soạn thảo đoạn văn ngữ cảnh chung và liên kết chuỗi câu hỏi con trong Part 3, 4, 6 và 7

@@ -11,6 +11,7 @@ import {
   Edit2,
   Eye,
   FileQuestion,
+  Filter,
   Loader2,
   Lock,
   MoreHorizontal,
@@ -46,6 +47,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToeicParts } from "@/hooks/use-classification";
 import { useDeleteQuestionGroup, useQuestionGroups } from "@/hooks/use-question-groups";
 import { CodeBadge } from "@/components/common/code-badge";
 import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
@@ -57,25 +59,38 @@ export function QuestionGroupTable() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
+  const urlPartId = searchParams.get("partId") ?? "";
   const rawUrlSort = searchParams.get("sort");
   const sortMode: "newest" | "code_asc" | "code_desc" =
     rawUrlSort === "code_asc" || rawUrlSort === "code_desc"
       ? rawUrlSort
       : "newest";
 
-  const [searchInput, setSearchInput] = useState(urlSearch);
-  const groupQueryParams = useMemo(
+  const { data: toeicParts = [] } = useToeicParts();
+  const groupParts = useMemo(
     () =>
-      sortMode === "newest"
-        ? undefined
-        : {
-            sortBy: "groupCode" as const,
-            sortOrder: (sortMode === "code_asc" ? "ASC" : "DESC") as
-              | "ASC"
-              | "DESC",
-          },
-    [sortMode]
+      toeicParts
+        .filter((p) => [3, 4, 6, 7].includes(p.partNumber))
+        .sort((a, b) => a.partNumber - b.partNumber),
+    [toeicParts]
   );
+
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const groupQueryParams = useMemo(() => {
+    const params: {
+      partId?: string;
+      sortBy?: "groupCode";
+      sortOrder?: "ASC" | "DESC";
+    } = {};
+    if (urlPartId) {
+      params.partId = urlPartId;
+    }
+    if (sortMode !== "newest") {
+      params.sortBy = "groupCode";
+      params.sortOrder = sortMode === "code_asc" ? "ASC" : "DESC";
+    }
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [sortMode, urlPartId]);
   const { data: groups, isLoading, isFetching, refetch } =
     useQuestionGroups(groupQueryParams);
   const deleteMutation = useDeleteQuestionGroup();
@@ -104,6 +119,17 @@ export function QuestionGroupTable() {
     return () => clearTimeout(timer);
   }, [searchInput, urlSearch, searchParams, router, pathname]);
 
+  const handlePartChange = (nextPartId: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPartId) {
+      params.set("partId", nextPartId);
+    } else {
+      params.delete("partId");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
   const handleSortChange = (nextSort: "newest" | "code_asc" | "code_desc") => {
     const params = new URLSearchParams(searchParams.toString());
     if (nextSort === "newest") {
@@ -119,6 +145,7 @@ export function QuestionGroupTable() {
     setSearchInput("");
     const params = new URLSearchParams(searchParams.toString());
     params.delete("search");
+    params.delete("partId");
     params.delete("sort");
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -132,7 +159,9 @@ export function QuestionGroupTable() {
 
   const allGroups = useMemo(() => groups || [], [groups]);
   const activeQuery = (searchInput.trim() || urlSearch.trim()).toLowerCase();
-  const hasActiveFilters = Boolean(activeQuery || sortMode !== "newest");
+  const hasActiveFilters = Boolean(
+    activeQuery || urlPartId || sortMode !== "newest"
+  );
   const groupList = useMemo(() => {
     const filtered = !activeQuery
       ? allGroups
@@ -187,6 +216,23 @@ export function QuestionGroupTable() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex items-center">
+          <Filter className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+          <select
+            aria-label="Lọc nhóm câu hỏi theo Part"
+            value={urlPartId}
+            onChange={(e) => handlePartChange(e.target.value)}
+            className="h-9 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="">Tất cả Part</option>
+            {groupParts.map((part) => (
+              <option key={part.id} value={part.id}>
+                Part {part.partNumber}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="relative flex items-center">
           <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
           <select

@@ -17,7 +17,10 @@ import { PassageViewer } from "@/features/question-groups/components/passage-vie
 import { ChildQuestionsManager } from "@/features/question-groups/components/child-questions-manager";
 import { GroupToeicPreview } from "@/features/question-groups/components/group-toeic-preview";
 import { getQuestionGroupLockInfo } from "@/features/question-groups/utils/group-status";
+import { AudioPlayer } from "@/features/media/components/audio-player";
+import { ImageLightbox } from "@/features/media/components/image-lightbox";
 import { QuestionStatusBadge } from "@/features/questions/components/question-status-badge";
+import { useQuestionGroupMedia } from "@/hooks/use-media";
 import { useQuestionGroup } from "@/hooks/use-question-groups";
 
 export default function QuestionGroupDetailPage() {
@@ -30,13 +33,14 @@ export default function QuestionGroupDetailPage() {
       : null;
 
   const { data: group, isLoading, isPending, error, refetch } = useQuestionGroup(groupId);
+  const { data: groupMedia = [] } = useQuestionGroupMedia(group?.id);
   const [activeTab, setActiveTab] = useState<"manage" | "preview">("manage");
 
   if (!groupId || isLoading || isPending) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-slate-500">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-2" />
-        <p className="text-sm">Đang tải thông tin nhóm bài đọc...</p>
+        <p className="text-sm">Đang tải thông tin nhóm câu hỏi...</p>
       </div>
     );
   }
@@ -62,6 +66,11 @@ export default function QuestionGroupDetailPage() {
 
   const childQuestions = group.questions || [];
   const lockInfo = getQuestionGroupLockInfo(childQuestions);
+  const groupPartNumber =
+    childQuestions.find((q) => q.part?.partNumber)?.part?.partNumber ?? null;
+  const isListeningGroup = groupPartNumber === 3 || groupPartNumber === 4;
+  const audioItems = groupMedia.filter((m) => m.resourceType === "audio");
+  const imageItems = groupMedia.filter((m) => m.resourceType === "image");
 
   return (
     <div className="space-y-6">
@@ -77,7 +86,7 @@ export default function QuestionGroupDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
-                {group.title || "Nhóm bài đọc không tiêu đề"}
+                {group.title || "Nhóm câu hỏi không tiêu đề"}
               </h1>
               {group.groupCode && (
                 <CodeBadge code={group.groupCode} label="Mã nhóm" />
@@ -138,7 +147,7 @@ export default function QuestionGroupDetailPage() {
                 href={`/question-groups/${group.groupCode || group.id}/edit`}
               >
                 <Edit2 className="w-4 h-4 mr-1.5" />
-                Sửa bài đọc
+                Chỉnh sửa nhóm
               </Link>
             </Button>
           )}
@@ -148,12 +157,43 @@ export default function QuestionGroupDetailPage() {
       {/* Tab 1: Manage View */}
       {activeTab === "manage" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Passage Viewer */}
-          <div className="lg:col-span-5 sticky top-6">
+          {/* Left Column: Audio + Passage Viewer + Images */}
+          <div className="lg:col-span-5 sticky top-6 space-y-4">
+            {audioItems.length > 0 && (
+              <div className="space-y-2">
+                {audioItems.map((audio) => (
+                  <AudioPlayer
+                    key={audio.id}
+                    src={audio.fileUrl}
+                    title={group.title || "Audio nhóm câu hỏi"}
+                    fileName={audio.fileName}
+                    variant="standard"
+                  />
+                ))}
+              </div>
+            )}
+
             <PassageViewer
-              title={group.title || "Đoạn văn bài đọc"}
+              title={
+                group.title ||
+                (isListeningGroup ? "Ngữ cảnh / Transcript nghe" : "Đoạn văn bài đọc")
+              }
               context={group.context}
             />
+
+            {imageItems.length > 0 && (
+              <div className="space-y-3">
+                {imageItems.map((img) => (
+                  <ImageLightbox
+                    key={img.id}
+                    src={img.fileUrl}
+                    fileName={img.fileName}
+                    fileSize={img.fileSize}
+                    showMetadataBadge
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Child Questions Manager */}
@@ -174,6 +214,8 @@ export default function QuestionGroupDetailPage() {
           title={group.title}
           context={group.context}
           questions={childQuestions}
+          groupId={group.id}
+          mediaItems={groupMedia}
         />
       )}
     </div>
