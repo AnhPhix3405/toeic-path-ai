@@ -595,6 +595,7 @@ export function SingleQuestionForm({
           open={isMediaModalOpen}
           onOpenChange={setIsMediaModalOpen}
           target={{ questionId }}
+          partNumber={selectedPartNumber}
           parentStatus={initialQuestion?.status}
         />
       )}

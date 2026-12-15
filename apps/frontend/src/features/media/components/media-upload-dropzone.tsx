@@ -25,6 +25,8 @@ export interface MediaUploadDropzoneProps {
     questionGroupId?: string | null;
   };
   maxFiles?: number;
+  remainingImage?: number;
+  remainingAudio?: number;
   disabled?: boolean;
   disabledReason?: string;
   onUploadSuccess?: (uploaded: MediaResource[]) => void;
@@ -45,6 +47,8 @@ export function MediaUploadDropzone({
   acceptType = 'all',
   target,
   maxFiles = 10,
+  remainingImage,
+  remainingAudio,
   disabled = false,
   disabledReason,
   onUploadSuccess,
@@ -79,21 +83,49 @@ export function MediaUploadDropzone({
       if (files.length === 0) return;
 
       const newItems: UploadQueueItem[] = [];
+      let queuedImages = 0;
+      let queuedAudios = 0;
 
       for (const file of files) {
         const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+        const isAudioExt = ['.mp3', '.wav'].includes(ext);
         const expectedType =
-          acceptType === 'all'
-            ? ['.mp3', '.wav'].includes(ext)
-              ? 'audio'
-              : 'image'
-            : acceptType;
+          acceptType === 'all' ? (isAudioExt ? 'audio' : 'image') : acceptType;
+
+        if (
+          expectedType === 'image' &&
+          typeof remainingImage === 'number' &&
+          queuedImages >= remainingImage
+        ) {
+          toast.error(
+            remainingImage === 0
+              ? 'Không thể tải thêm hình ảnh (đã đạt giới hạn hoặc Part này không cho phép).'
+              : `Chỉ có thể tải thêm tối đa ${remainingImage} hình ảnh.`,
+          );
+          continue;
+        }
+
+        if (
+          expectedType === 'audio' &&
+          typeof remainingAudio === 'number' &&
+          queuedAudios >= remainingAudio
+        ) {
+          toast.error(
+            remainingAudio === 0
+              ? 'Không thể tải thêm audio (đã đạt giới hạn hoặc Part này không cho phép).'
+              : `Chỉ có thể tải thêm tối đa ${remainingAudio} tệp audio.`,
+          );
+          continue;
+        }
 
         const validation = mediaService.validateMediaFile(file, expectedType);
         if (!validation.isValid) {
           toast.error(validation.error || 'Tệp không hợp lệ.');
           continue;
         }
+
+        if (expectedType === 'image') queuedImages += 1;
+        if (expectedType === 'audio') queuedAudios += 1;
 
         let previewUrl: string | undefined;
         if (file.type.startsWith('image/')) {
@@ -154,7 +186,7 @@ export function MediaUploadDropzone({
         onUploadSuccess?.(completedResults);
       }
     },
-    [acceptType, disabled, maxFiles, onUploadSuccess, target],
+    [acceptType, disabled, maxFiles, onUploadSuccess, remainingAudio, remainingImage, target],
   );
 
   const handleDragOver = (e: React.DragEvent) => {

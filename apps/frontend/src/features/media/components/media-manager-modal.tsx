@@ -11,11 +11,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { MediaUploadDropzone } from './media-upload-dropzone';
 import { MediaAttachmentList } from './media-attachment-list';
+import { getPartMediaPolicy } from '../utils/part-media-policy';
 import {
   useQuestionMedia,
   useQuestionGroupMedia,
   useDeleteMedia,
-  useUpdateMediaTarget,
 } from '@/hooks/use-media';
 import { FolderPlus, Layers, Film } from 'lucide-react';
 import type { QuestionStatus } from '@/types/question';
@@ -27,6 +27,7 @@ export interface MediaManagerModalProps {
     questionId?: string | null;
     questionGroupId?: string | null;
   };
+  partNumber?: number | null;
   parentStatus?: QuestionStatus;
   title?: string;
 }
@@ -35,6 +36,7 @@ export function MediaManagerModal({
   open,
   onOpenChange,
   target,
+  partNumber,
   parentStatus,
   title = 'Quản lý tài nguyên đa phương tiện (Audio / Hình ảnh)',
 }: MediaManagerModalProps) {
@@ -43,12 +45,23 @@ export function MediaManagerModal({
   const questionMediaQuery = useQuestionMedia(target.questionId);
   const groupMediaQuery = useQuestionGroupMedia(target.questionGroupId);
   const deleteMutation = useDeleteMedia();
-  const updateTargetMutation = useUpdateMediaTarget();
 
   const isGroup = Boolean(target.questionGroupId);
   const currentQuery = isGroup ? groupMediaQuery : questionMediaQuery;
   const mediaItems = currentQuery.data || [];
   const isLoading = currentQuery.isLoading;
+
+  const existingImageCount = mediaItems.filter((m) => m.resourceType === 'image').length;
+  const existingAudioCount = mediaItems.filter((m) => m.resourceType === 'audio').length;
+  const policy =
+    partNumber !== undefined
+      ? getPartMediaPolicy({
+          partNumber,
+          targetType: isGroup ? 'questionGroup' : 'question',
+          existingImageCount,
+          existingAudioCount,
+        })
+      : null;
 
   const handleDelete = async (id: string) => {
     await deleteMutation.mutateAsync(id);
@@ -63,7 +76,9 @@ export function MediaManagerModal({
             {title}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Đính kèm các tệp âm thanh nghe TOEIC (Audio ≤ 15MB) hoặc hình ảnh minh họa (Image ≤ 5MB).
+            {policy
+              ? policy.summaryText
+              : 'Đính kèm các tệp âm thanh nghe TOEIC (Audio ≤ 15MB) hoặc hình ảnh minh họa (Image ≤ 5MB).'}
           </DialogDescription>
 
           {/* Simple Tab Switcher */}
@@ -104,7 +119,18 @@ export function MediaManagerModal({
             <div className="space-y-4">
               <MediaUploadDropzone
                 target={target}
-                acceptType="all"
+                acceptType={
+                  policy && policy.acceptType !== 'none' ? policy.acceptType : 'all'
+                }
+                maxFiles={
+                  policy
+                    ? Math.max(1, policy.remainingImage + policy.remainingAudio)
+                    : 10
+                }
+                remainingImage={policy ? policy.remainingImage : undefined}
+                remainingAudio={policy ? policy.remainingAudio : undefined}
+                disabled={policy ? !policy.canUploadAny : false}
+                disabledReason={policy?.disabledReason ?? undefined}
                 onUploadSuccess={() => {
                   currentQuery.refetch();
                   setActiveTab('list');

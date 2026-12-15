@@ -48,6 +48,8 @@ export function QuestionGroupForm({
   const isReadOnly = mode === "edit" && lockInfo.isLocked;
 
   const groupId = initialGroup?.id;
+  const groupPartNumber =
+    initialGroup?.questions?.find((q) => q.part?.partNumber)?.part?.partNumber ?? null;
   const { data: mediaItems = [], isLoading: isMediaLoading } = useQuestionGroupMedia(groupId);
 
   const form = useForm<QuestionGroupFormValues>({
@@ -293,6 +295,7 @@ export function QuestionGroupForm({
           open={isMediaModalOpen}
           onOpenChange={setIsMediaModalOpen}
           target={{ questionGroupId: groupId }}
+          partNumber={groupPartNumber}
           title="Quản lý tài nguyên nhóm câu hỏi"
         />
       )}
