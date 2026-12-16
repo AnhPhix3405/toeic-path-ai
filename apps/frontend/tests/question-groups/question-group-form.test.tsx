@@ -53,16 +53,18 @@ describe("QuestionGroupForm Component", () => {
     expect(mdLink).toHaveAttribute("target", "_blank");
   });
 
-  it("validates context minimum length on empty submit", async () => {
+  it("allows submitting with empty context (e.g. Part 3/4 listening groups) and supports Ctrl+S shortcut", async () => {
+    mockCreateMutateAsync.mockResolvedValueOnce({ id: "group-empty-ctx" });
     renderWithQuery(<QuestionGroupForm mode="create" />);
 
-    const submitBtn = screen.getByText("Tạo nhóm câu hỏi");
-    fireEvent.click(submitBtn);
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Đoạn văn hoặc ngữ cảnh chung phải chứa ít nhất 10 ký tự")
-      ).toBeDefined();
+      expect(mockCreateMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          context: "",
+        })
+      );
     });
   });
 

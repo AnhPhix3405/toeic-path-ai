@@ -20,12 +20,13 @@ describe("questionGroupSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("fails validation when context is less than 10 characters", () => {
-    const result = questionGroupSchema.safeParse({
-      title: "Short",
-      context: "Too short",
-    });
-    expect(result.success).toBe(false);
+  it("passes validation when context is empty or short (e.g. Part 3/4 listening groups)", () => {
+    expect(
+      questionGroupSchema.safeParse({ title: "Part 3 Group 1", context: "" }).success
+    ).toBe(true);
+    expect(
+      questionGroupSchema.safeParse({ title: "Short", context: "Too short" }).success
+    ).toBe(true);
   });
 
   it("fails validation when title exceeds 255 characters", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,6 +36,7 @@ export function QuestionGroupForm({
   mode = "create",
 }: QuestionGroupFormProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
 
@@ -47,6 +48,19 @@ export function QuestionGroupForm({
 
   const lockInfo = getQuestionGroupLockInfo(initialGroup?.questions);
   const isReadOnly = mode === "edit" && lockInfo.isLocked;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (isReadOnly || isSubmitting || isMediaModalOpen) return;
+        formRef.current?.requestSubmit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isReadOnly, isSubmitting, isMediaModalOpen]);
 
   const groupId = initialGroup?.id;
   const groupPartNumber =
@@ -105,7 +119,7 @@ export function QuestionGroupForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {isReadOnly && lockInfo.lockStatus && (
         <div
           role="alert"
@@ -156,7 +170,8 @@ export function QuestionGroupForm({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Nội dung ngữ cảnh nhóm <span className="text-rose-500">*</span>
+                  Nội dung ngữ cảnh nhóm{" "}
+                  <span className="text-slate-400 font-normal">(Tùy chọn)</span>
                 </label>
                 <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                   {currentValues.context?.length || 0} ký tự
@@ -269,7 +284,12 @@ export function QuestionGroupForm({
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-2" />
-                    {mode === "create" ? "Tạo nhóm câu hỏi" : "Lưu thay đổi"}
+                    <span>
+                      {mode === "create" ? "Tạo nhóm câu hỏi" : "Lưu thay đổi"}
+                    </span>
+                    <kbd className="ml-2 hidden sm:inline-flex items-center rounded border border-white/30 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white/95">
+                      Ctrl+S
+                    </kbd>
                   </>
                 )}
               </Button>
