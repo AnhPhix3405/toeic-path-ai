@@ -32,6 +32,13 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -216,40 +223,50 @@ export function QuestionGroupTable() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex items-center">
-          <Filter className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
-          <select
+        <Select
+          value={urlPartId || "all"}
+          onValueChange={(val) => handlePartChange(val === "all" ? "" : val)}
+        >
+          <SelectTrigger
             aria-label="Lọc nhóm câu hỏi theo Part"
-            value={urlPartId}
-            onChange={(e) => handlePartChange(e.target.value)}
-            className="h-9 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            className="h-9 w-[148px] rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200"
           >
-            <option value="">Tất cả Part</option>
+            <div className="flex items-center gap-1.5 truncate">
+              <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <SelectValue placeholder="Tất cả Part" />
+            </div>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl">
+            <SelectItem value="all">Tất cả Part</SelectItem>
             {groupParts.map((part) => (
-              <option key={part.id} value={part.id}>
+              <SelectItem key={part.id} value={part.id}>
                 Part {part.partNumber}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
 
-        <div className="relative flex items-center">
-          <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
-          <select
+        <Select
+          value={sortMode}
+          onValueChange={(val) =>
+            handleSortChange(val as "newest" | "code_asc" | "code_desc")
+          }
+        >
+          <SelectTrigger
             aria-label="Sắp xếp nhóm câu hỏi theo mã"
-            value={sortMode}
-            onChange={(e) =>
-              handleSortChange(
-                e.target.value as "newest" | "code_asc" | "code_desc"
-              )
-            }
-            className="h-9 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            className="h-9 w-[176px] rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200"
           >
-            <option value="newest">Mới tạo nhất</option>
-            <option value="code_asc">Mã tăng dần (A → Z)</option>
-            <option value="code_desc">Mã giảm dần (Z → A)</option>
-          </select>
-        </div>
+            <div className="flex items-center gap-1.5 truncate">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <SelectValue placeholder="Mới tạo nhất" />
+            </div>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl">
+            <SelectItem value="newest">Mới tạo nhất</SelectItem>
+            <SelectItem value="code_asc">Mã tăng dần (A → Z)</SelectItem>
+            <SelectItem value="code_desc">Mã giảm dần (Z → A)</SelectItem>
+          </SelectContent>
+        </Select>
 
         {hasActiveFilters && (
           <Button

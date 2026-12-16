@@ -10,11 +10,8 @@ import {
   CheckSquare,
   FileSpreadsheet,
   FileText,
-  LayoutDashboard,
   MonitorCheck,
-  Users,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -133,10 +130,6 @@ export function LiveFeaturesBento() {
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-3xl space-y-3">
-            <Badge variant="success" className="gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
-              Tính năng hiện có (Đang hoạt động)
-            </Badge>
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
               Trải Nghiệm Luyện Thi & Quản Lý Học Tập Toàn Diện
             </h2>
@@ -160,9 +153,6 @@ export function LiveFeaturesBento() {
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <Badge variant="success" className="text-[11px]">
-                        Đang hoạt động
-                      </Badge>
                     </div>
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
@@ -202,74 +192,6 @@ export function LiveFeaturesBento() {
                 </Card>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* Band 2: Dedicated Learner & Teacher Workspaces */}
-      <section
-        id="workspaces"
-        className="scroll-mt-24 border-b border-border bg-background py-16 lg:py-24"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Không Gian Học Tập & Giảng Dạy Chuyên Biệt
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Thiết kế tối ưu cho cả người tự học TOEIC lẫn đội ngũ giảng viên
-              biên soạn học liệu.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Card className="flex flex-col justify-between border-primary/30 bg-card">
-              <CardHeader className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <LayoutDashboard className="h-5 w-5" />
-                  </div>
-                  <Badge variant="default">Dành cho Học viên</Badge>
-                </div>
-                <CardTitle>Không gian Luyện thi Cá nhân</CardTitle>
-                <CardDescription className="text-xs leading-relaxed">
-                  Lựa chọn đề thi phù hợp trình độ, rèn luyện kỹ năng Nghe – Đọc
-                  mỗi ngày, nhận điểm số ngay sau khi nộp bài và ôn tập lại các
-                  câu sai cùng lời giải chi tiết.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <Button asChild className="w-full gap-1.5">
-                  <Link href="/dashboard">
-                    Vào Không gian Học viên <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="flex flex-col justify-between border-emerald-500/30 bg-card">
-              <CardHeader className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    <Users className="h-5 w-5" />
-                  </div>
-                  <Badge variant="success">Dành cho Giảng viên</Badge>
-                </div>
-                <CardTitle>Không gian Biên soạn & Quản lý Đề thi</CardTitle>
-                <CardDescription className="text-xs leading-relaxed">
-                  Xây dựng ngân hàng câu hỏi và bài đọc/bài nghe, nhập đề nhanh
-                  từ Excel, duyệt chất lượng nội dung, tổ chức đề thi và giải
-                  đáp thắc mắc của học viên.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <Button asChild variant="success" className="w-full gap-1.5">
-                  <Link href="/teacher-dashboard">
-                    Vào Không gian Giảng viên <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </section>

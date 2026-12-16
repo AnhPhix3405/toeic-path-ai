@@ -1,8 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, Layers, Loader2, Save } from "lucide-react";
+import { AlertCircle, AlertTriangle, Layers, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   ConfigureExamSectionsDto,
@@ -71,12 +79,15 @@ export function ExamSectionsConfigurator({
 
   const [validationError, setValidationError] = useState<string | null>(null);
   const [partErrors, setPartErrors] = useState<Record<number, string>>({});
+  const [pendingSections, setPendingSections] = useState<
+    SectionItemInput[] | null
+  >(null);
 
   if (examType === "full_test") {
     return null;
   }
 
-  const handleSave = async () => {
+  const handleSave = () => {
     setValidationError(null);
     setPartErrors({});
 
@@ -101,9 +112,16 @@ export function ExamSectionsConfigurator({
       return;
     }
 
+    setPendingSections(sections);
+  };
+
+  const handleConfirmSave = async () => {
+    if (!pendingSections) return;
+    const sectionsToSave = pendingSections;
+    setPendingSections(null);
     await onSave({
       version,
-      sections,
+      sections: sectionsToSave,
     });
   };
 
@@ -259,6 +277,53 @@ export function ExamSectionsConfigurator({
           );
         })}
       </div>
+
+      <Dialog
+        open={Boolean(pendingSections)}
+        onOpenChange={(open) => {
+          if (!open) setPendingSections(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader className="space-y-2">
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <DialogTitle className="text-base font-bold">
+                Xác nhận lưu cấu hình Part
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs leading-relaxed">
+              Lưu cấu hình Part mới sẽ gỡ toàn bộ các câu hỏi hiện đang có trong
+              đề thi này. Bạn sẽ cần thêm hoặc tự động sinh lại câu hỏi sau khi
+              lưu. Bạn có chắc chắn muốn tiếp tục?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingSections(null)}
+              disabled={isSaving}
+              className="rounded-xl text-xs cursor-pointer"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleConfirmSave()}
+              disabled={isSaving}
+              className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs cursor-pointer"
+            >
+              {isSaving ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5 mr-1.5" />
+              )}
+              Xác nhận lưu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

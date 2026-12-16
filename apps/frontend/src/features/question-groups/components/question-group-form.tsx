@@ -18,6 +18,7 @@ import {
   useUpdateQuestionGroup,
 } from "@/hooks/use-question-groups";
 import { QuestionGroup } from "@/types/question";
+import { extractApiErrorMeta } from "@/lib/validations/exam-attempt.schema";
 import { toast } from "sonner";
 import { MediaAttachmentList } from "@/features/media/components/media-attachment-list";
 import { MediaManagerModal } from "@/features/media/components/media-manager-modal";
@@ -98,9 +99,8 @@ export function QuestionGroupForm({
       }
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Đã xảy ra lỗi khi lưu nhóm câu hỏi";
+        extractApiErrorMeta(err).message || "Đã xảy ra lỗi khi lưu nhóm câu hỏi";
       setServerError(msg);
-      toast.error(msg);
     }
   };
 

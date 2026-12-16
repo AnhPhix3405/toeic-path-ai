@@ -344,12 +344,18 @@ export function ExamRoomWorkspace({
     handleToggleReview,
   ]);
 
+  const isFullTestExamMode =
+    overview.examType === "full_test" && overview.mode === "full_exam";
+  const hidePerQuestionAudio = Boolean(
+    isFullTestExamMode && activeQuestion && activeQuestion.partNumber <= 4
+  );
+
   const hasSplitContext = Boolean(
     activeGroup?.passageText ||
-      activeGroup?.audioUrl ||
       activeGroup?.imageUrl ||
-      activeQuestion?.audioUrl ||
-      activeQuestion?.imageUrl
+      activeQuestion?.imageUrl ||
+      (!hidePerQuestionAudio &&
+        (activeGroup?.audioUrl || activeQuestion?.audioUrl))
   );
 
   const activePartNumber =
@@ -485,6 +491,7 @@ export function ExamRoomWorkspace({
                     group={activeGroup}
                     readingFontScale={readingFontScale}
                     onReadingFontScaleChange={setReadingFontScale}
+                    hideAudio={hidePerQuestionAudio}
                   />
                 )}
 

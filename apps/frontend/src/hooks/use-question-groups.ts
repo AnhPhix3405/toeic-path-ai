@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { extractApiErrorMeta } from "@/lib/validations/exam-attempt.schema";
 import {
   questionGroupsService,
   type QueryQuestionGroupsParams,
@@ -35,7 +36,8 @@ export function useCreateQuestionGroup() {
       toast.success("Tạo nhóm câu hỏi thành công");
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Không thể tạo nhóm câu hỏi";
+      const msg =
+        extractApiErrorMeta(err).message || "Không thể tạo nhóm câu hỏi";
       toast.error(msg);
     },
   });
@@ -57,7 +59,8 @@ export function useUpdateQuestionGroup() {
       toast.success("Cập nhật nhóm câu hỏi thành công");
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Không thể cập nhật nhóm câu hỏi";
+      const msg =
+        extractApiErrorMeta(err).message || "Không thể cập nhật nhóm câu hỏi";
       toast.error(msg);
     },
   });
@@ -73,7 +76,8 @@ export function useDeleteQuestionGroup() {
       toast.success("Đã xóa nhóm câu hỏi");
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Không thể xóa nhóm câu hỏi";
+      const msg =
+        extractApiErrorMeta(err).message || "Không thể xóa nhóm câu hỏi";
       toast.error(msg);
     },
   });

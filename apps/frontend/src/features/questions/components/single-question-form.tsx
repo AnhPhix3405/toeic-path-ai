@@ -32,6 +32,7 @@ import { QuestionPreviewCard } from "./question-preview-card";
 import { QuestionStatusBadge } from "./question-status-badge";
 import { questionsService } from "@/services/questions.service";
 import { Question } from "@/types/question";
+import { extractApiErrorMeta } from "@/lib/validations/exam-attempt.schema";
 import { toast } from "sonner";
 import { MediaAttachmentList } from "@/features/media/components/media-attachment-list";
 import { MediaManagerModal } from "@/features/media/components/media-manager-modal";
@@ -267,9 +268,8 @@ export function SingleQuestionForm({
       }
     } catch (err: unknown) {
       const msg =
-        err instanceof Error
-          ? err.message
-          : "Đã xảy ra lỗi khi lưu câu hỏi. Vui lòng kiểm tra lại thông tin.";
+        extractApiErrorMeta(err).message ||
+        "Đã xảy ra lỗi khi lưu câu hỏi. Vui lòng kiểm tra lại thông tin.";
       setServerError(msg);
       toast.error(msg);
     } finally {

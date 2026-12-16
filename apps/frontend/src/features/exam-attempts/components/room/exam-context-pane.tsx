@@ -21,6 +21,7 @@ export interface ExamContextPaneProps {
   group: QuestionGroupDelivery | null;
   readingFontScale: ReadingFontScale;
   onReadingFontScaleChange: (scale: ReadingFontScale) => void;
+  hideAudio?: boolean;
 }
 
 const FONT_SCALE_CLASSES: Record<ReadingFontScale, string> = {
@@ -34,10 +35,11 @@ export function ExamContextPane({
   group,
   readingFontScale,
   onReadingFontScaleChange,
+  hideAudio = false,
 }: ExamContextPaneProps) {
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
-  const audioUrl = group?.audioUrl || question.audioUrl || null;
+  const audioUrl = hideAudio ? null : group?.audioUrl || question.audioUrl || null;
   const imageUrl = group?.imageUrl || question.imageUrl || null;
   const passageText = group?.passageText || null;
 
@@ -87,10 +89,7 @@ export function ExamContextPane({
       </div>
 
       {audioUrl && (
-        <ExamAudioPlayer
-          src={audioUrl}
-          label={`Âm thanh Part ${question.partNumber} — Câu ${question.orderIndex}`}
-        />
+        <ExamAudioPlayer src={audioUrl} label="Âm thanh bài nghe" />
       )}
 
       {imageUrl && (

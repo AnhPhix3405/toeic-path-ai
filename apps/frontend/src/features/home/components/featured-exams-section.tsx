@@ -63,10 +63,6 @@ export function FeaturedExamsSection({
         {/* Section Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Đang hoạt động · Dữ liệu thời gian thực
-            </div>
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Đề Thi TOEIC Nổi Bật
             </h2>
