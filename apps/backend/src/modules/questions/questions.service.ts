@@ -77,7 +77,7 @@ export class QuestionsService {
       : { questionCode: normalizeCodeIdentifier(identifier) };
     const question = await this.questionsRepository.findOne({
       where: whereClause,
-      relations: { options: true, part: true, topics: true, skills: true },
+      relations: { options: true, part: true, topics: true, skills: true, questionGroup: true },
       order: { options: { position: 'ASC' } },
     });
     if (!question) throw new NotFoundException('Question not found');
@@ -276,7 +276,7 @@ export class QuestionsService {
   private async findRequired(id: string): Promise<Question> {
     const question = await this.questionsRepository.findOne({
       where: { id },
-      relations: { options: true, part: true, topics: true, skills: true },
+      relations: { options: true, part: true, topics: true, skills: true, questionGroup: true },
       order: { options: { position: 'ASC' } },
     });
     if (!question) throw new NotFoundException('Question not found');
@@ -307,6 +307,14 @@ export class QuestionsService {
       content: question.content,
       questionType: question.questionType,
       status: question.status,
+      questionGroupId: question.questionGroupId ?? null,
+      questionGroup: question.questionGroup
+        ? {
+            id: question.questionGroup.id,
+            groupCode: question.questionGroup.groupCode,
+            title: question.questionGroup.title ?? null,
+          }
+        : null,
       groupOrder: question.groupOrder,
       explanation: question.explanation,
       options: (question.options ?? [])

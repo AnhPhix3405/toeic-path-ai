@@ -37,11 +37,11 @@ export const PART_MEDIA_LIMITS: Record<number, PartMediaLimitRule> = {
   },
   3: {
     question: { maxImage: 0, maxAudio: 0 },
-    questionGroup: { maxImage: 0, maxAudio: 1 },
+    questionGroup: { maxImage: 3, maxAudio: 1 },
   },
   4: {
     question: { maxImage: 0, maxAudio: 0 },
-    questionGroup: { maxImage: 0, maxAudio: 1 },
+    questionGroup: { maxImage: 3, maxAudio: 1 },
   },
   5: {
     question: { maxImage: 0, maxAudio: 0 },

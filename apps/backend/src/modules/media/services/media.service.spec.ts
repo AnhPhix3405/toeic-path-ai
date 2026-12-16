@@ -494,7 +494,7 @@ describe('MediaService', () => {
       expect(res.resourceType).toBe(MediaResourceType.AUDIO);
     });
 
-    it('Part 3/4: rejects audio on child question, allows 1 audio on group, rejects image or 2nd audio on group', async () => {
+    it('Part 3/4: rejects media on child question, allows up to 3 images and 1 audio on group, rejects 4th image or 2nd audio', async () => {
       questionRepo.findOne!.mockResolvedValue({
         id: questionId,
         questionGroupId,
@@ -504,15 +504,31 @@ describe('MediaService', () => {
       await expect(service.confirmUpload(userId, { ...audioPayload, questionId })).rejects.toThrow(
         /Câu hỏi con thuộc Part 3 không được phép tải lên audio/,
       );
+      await expect(service.confirmUpload(userId, { ...imagePayload, questionId })).rejects.toThrow(
+        /Câu hỏi con thuộc Part 3 không được phép tải lên hình ảnh/,
+      );
 
       questionRepo.find!.mockResolvedValue([
         { id: questionId, questionGroupId, part: { partNumber: 4 } } as Question,
       ]);
 
+      mediaRepo.findActiveByQuestionGroupId!.mockResolvedValue([
+        { id: 'img-1', resourceType: MediaResourceType.IMAGE },
+        { id: 'img-2', resourceType: MediaResourceType.IMAGE },
+      ]);
+      const thirdImg = await service.confirmUpload(userId, { ...imagePayload, questionGroupId });
+      expect(thirdImg.resourceType).toBe(MediaResourceType.IMAGE);
+
+      mediaRepo.findActiveByQuestionGroupId!.mockResolvedValue([
+        { id: 'img-1', resourceType: MediaResourceType.IMAGE },
+        { id: 'img-2', resourceType: MediaResourceType.IMAGE },
+        { id: 'img-3', resourceType: MediaResourceType.IMAGE },
+      ]);
       await expect(
         service.confirmUpload(userId, { ...imagePayload, questionGroupId }),
-      ).rejects.toThrow(/Nhóm câu hỏi Part 4 không cho phép tải lên hình ảnh/);
+      ).rejects.toThrow(/Nhóm câu hỏi Part 4 chỉ cho phép tối đa 3 tệp hình ảnh/);
 
+      mediaRepo.findActiveByQuestionGroupId!.mockResolvedValue([]);
       const okAudio = await service.confirmUpload(userId, { ...audioPayload, questionGroupId });
       expect(okAudio.questionGroupId).toBe(questionGroupId);
 

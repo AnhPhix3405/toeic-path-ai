@@ -5,6 +5,17 @@ import { QuestionOptionResponseDto } from './question-option-response.dto';
 import { QuestionDifficulty } from '../../enums/question-difficulty.enum';
 import { TaxonomyItemResponseDto, ToeicPartResponseDto } from './classification-response.dto';
 
+export class QuestionGroupSummaryDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiPropertyOptional({ example: 'QG-00001' })
+  groupCode?: string;
+
+  @ApiProperty({ nullable: true, example: 'Part 3 Conversation 1' })
+  title!: string | null;
+}
+
 export class QuestionResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -20,6 +31,12 @@ export class QuestionResponseDto {
 
   @ApiProperty({ enum: QuestionStatus })
   status!: QuestionStatus;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  questionGroupId?: string | null;
+
+  @ApiPropertyOptional({ type: () => QuestionGroupSummaryDto, nullable: true })
+  questionGroup?: QuestionGroupSummaryDto | null;
 
   @ApiProperty({ example: 1, nullable: true })
   groupOrder!: number | null;
