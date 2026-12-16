@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateQuestionGroupDto {
   @ApiPropertyOptional({ example: 'Questions 151-153', maxLength: 255 })
@@ -11,9 +11,9 @@ export class CreateQuestionGroupDto {
   @MaxLength(255)
   title?: string;
 
-  @ApiProperty({ example: 'From: john@example.com\nTo: ...' })
+  @ApiPropertyOptional({ example: 'From: john@example.com\nTo: ...', default: '' })
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  context!: string;
+  context?: string;
 }

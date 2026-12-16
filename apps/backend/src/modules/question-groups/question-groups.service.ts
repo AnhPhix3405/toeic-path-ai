@@ -28,7 +28,11 @@ export class QuestionGroupsService {
 
   async create(dto: CreateQuestionGroupDto, creatorId: string): Promise<QuestionGroupResponseDto> {
     const questionGroup = await this.questionGroupsRepository.save(
-      this.questionGroupsRepository.create({ ...dto, createdBy: creatorId }),
+      this.questionGroupsRepository.create({
+        ...dto,
+        context: dto.context ?? '',
+        createdBy: creatorId,
+      }),
     );
     return this.toResponse(questionGroup, []);
   }
