@@ -35,15 +35,24 @@ describe('getPartMediaPolicy (upload-limit-rules.csv)', () => {
     expect(p2.maxAudio).toBe(1);
   });
 
-  it('Part 3 & 4: disabled on child question, max 1 audio only on questionGroup', () => {
+  it('Part 3 & 4: disabled on child question, max 3 images and 1 audio on questionGroup', () => {
     const p3Child = getPartMediaPolicy({ partNumber: 3, targetType: 'question' });
     expect(p3Child.canUploadAny).toBe(false);
     expect(p3Child.disabledReason).toContain('Câu hỏi con thuộc Part 3');
 
     const p4Group = getPartMediaPolicy({ partNumber: 4, targetType: 'questionGroup' });
-    expect(p4Group.acceptType).toBe('audio');
-    expect(p4Group.maxImage).toBe(0);
+    expect(p4Group.acceptType).toBe('all');
+    expect(p4Group.maxImage).toBe(3);
     expect(p4Group.maxAudio).toBe(1);
+
+    const p3GroupFullImg = getPartMediaPolicy({
+      partNumber: 3,
+      targetType: 'questionGroup',
+      existingImageCount: 3,
+    });
+    expect(p3GroupFullImg.acceptType).toBe('audio');
+    expect(p3GroupFullImg.remainingImage).toBe(0);
+    expect(p3GroupFullImg.remainingAudio).toBe(1);
   });
 
   it('Part 5: disabled for both image and audio', () => {

@@ -44,7 +44,7 @@ describe("QuestionGroupForm Component", () => {
 
     expect(screen.getByPlaceholderText(/Ví dụ: Questions 153-155/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/Dán nội dung bài đọc/i)).toBeDefined();
-    expect(screen.getByText("Xem trước bài đọc")).toBeDefined();
+    expect(screen.getByText("Xem trước ngữ cảnh nhóm")).toBeDefined();
     expect(screen.getByText("Tạo nhóm câu hỏi")).toBeDefined();
     const mdLink = screen.getByRole("link", {
       name: /https:\/\/markdownviewer\.pages\.dev/i,

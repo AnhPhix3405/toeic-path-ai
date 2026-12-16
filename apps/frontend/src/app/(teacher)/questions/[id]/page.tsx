@@ -9,8 +9,10 @@ import {
   Calendar,
   CheckCircle2,
   Edit2,
+  ExternalLink,
   FileDiff,
   History,
+  Layers,
   Loader2,
   Paperclip,
   Sparkles,
@@ -357,11 +359,30 @@ export default function QuestionDetailPage() {
                 </span>
               )}
             </div>
-            <div className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               {question.questionCode ? (
                 <CodeBadge code={question.questionCode} label="Mã câu hỏi" />
               ) : (
                 <p className="text-xs text-slate-400">ID: {question.id}</p>
+              )}
+              {(question.questionGroup || question.questionGroupId) && (
+                <Link
+                  href={`/question-groups/${
+                    question.questionGroup?.groupCode ||
+                    question.questionGroup?.id ||
+                    question.questionGroupId
+                  }`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors"
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Nhóm{" "}
+                    {question.questionGroup?.groupCode ||
+                      question.questionGroup?.title ||
+                      "câu hỏi"}
+                  </span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </Link>
               )}
             </div>
           </div>

@@ -156,7 +156,7 @@ export function QuestionGroupForm({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Đoạn văn / Ngữ cảnh bài đọc (Passage) <span className="text-rose-500">*</span>
+                  Nội dung ngữ cảnh nhóm <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                   {currentValues.context?.length || 0} ký tự
@@ -280,7 +280,7 @@ export function QuestionGroupForm({
         {/* Live Passage Preview Right Column */}
         <div className="lg:col-span-5 sticky top-6">
           <PassageViewer
-            title={currentValues.title || "Xem trước bài đọc"}
+            title={currentValues.title || "Xem trước ngữ cảnh nhóm"}
             context={
               currentValues.context ||
               "Đoạn văn ngữ cảnh xem trước sẽ hiển thị tại đây khi bạn soạn thảo..."

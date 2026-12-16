@@ -331,7 +331,7 @@ export function QuestionGroupTable() {
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6">
             {activeQuery
-              ? `Không có nhóm bài đọc nào khớp với từ khóa "${searchInput.trim() || urlSearch}". Thử từ khóa khác hoặc đặt lại bộ lọc.`
+              ? `Không có nhóm câu hỏi nào khớp với từ khóa "${searchInput.trim() || urlSearch}". Thử từ khóa khác hoặc đặt lại bộ lọc.`
               : "Tạo nhóm câu hỏi để quản lý các bài đọc, bài hội thoại và chuỗi câu hỏi con trong Part 3, 4, 6 và 7."}
           </p>
           {activeQuery ? (
@@ -366,10 +366,10 @@ export function QuestionGroupTable() {
           <TableHeader className="bg-slate-50/70 dark:bg-slate-800/50">
             <TableRow>
               <TableHead className="w-[260px] font-semibold text-slate-700 dark:text-slate-300">
-                Tiêu đề nhóm bài đọc
+                Tiêu đề nhóm
               </TableHead>
               <TableHead className="min-w-[320px] font-semibold text-slate-700 dark:text-slate-300">
-                Trích đoạn bài đọc (Context)
+                Ngữ cảnh nhóm
               </TableHead>
               <TableHead className="w-[140px] font-semibold text-slate-700 dark:text-slate-300">
                 Số câu hỏi con
@@ -407,7 +407,7 @@ export function QuestionGroupTable() {
                         href={`/question-groups/${group.groupCode || group.id}`}
                         className="hover:text-indigo-600 dark:hover:text-indigo-400 line-clamp-1"
                       >
-                        {group.title || "Nhóm bài đọc không tiêu đề"}
+                        {group.title || "Nhóm câu hỏi không tiêu đề"}
                       </Link>
                     </div>
                   </TableCell>

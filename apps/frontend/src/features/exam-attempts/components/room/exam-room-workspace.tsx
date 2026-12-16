@@ -344,6 +344,22 @@ export function ExamRoomWorkspace({
     handleToggleReview,
   ]);
 
+  const displayedQuestions = useMemo(() => {
+    if (!activeQuestion) return [];
+    if (!activeQuestion.questionGroupId) return [activeQuestion];
+    return delivery.questions
+      .filter((q) => q.questionGroupId === activeQuestion.questionGroupId)
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+  }, [activeQuestion, delivery.questions]);
+
+  useEffect(() => {
+    if (displayedQuestions.length <= 1) return;
+    const el = document.getElementById(`exam-question-${activeOrderIndex}`);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [activeOrderIndex, displayedQuestions.length]);
+
   const isFullTestExamMode =
     overview.examType === "full_test" && overview.mode === "full_exam";
   const hidePerQuestionAudio = Boolean(
@@ -365,10 +381,6 @@ export function ExamRoomWorkspace({
     overview.mode === "part_practice"
       ? `Luyện Part ${(overview.selectedParts ?? availableParts).join(", ")}`
       : "Full Exam";
-
-  const activeAnswerState = activeQuestion
-    ? answersMap[activeQuestion.id]
-    : undefined;
 
   const fullTestAudioUrl =
     overview.examType === "full_test" && overview.fullAudioUrl?.trim()
@@ -496,19 +508,69 @@ export function ExamRoomWorkspace({
                 )}
 
                 <div className="space-y-4">
-                  <ExamQuestionCard
-                    question={activeQuestion}
-                    selectedOptionId={
-                      activeAnswerState?.selectedOptionId ?? null
-                    }
-                    isMarkedForReview={Boolean(
-                      activeAnswerState?.isMarkedForReview
-                    )}
-                    isLocked={isLockedExpired}
-                    onSelectOption={handleSelectOption}
-                    onClearOption={handleClearOption}
-                    onToggleReview={handleToggleReview}
-                  />
+                  {displayedQuestions.length > 1 && (
+                    <div className="flex items-center justify-between rounded-xl border border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/50 dark:bg-indigo-950/30 px-3.5 py-2 text-xs text-indigo-800 dark:text-indigo-200">
+                      <span className="font-semibold">
+                        Nhóm câu hỏi Part {activeQuestion.partNumber}: Câu{" "}
+                        {displayedQuestions[0].orderIndex} –{" "}
+                        {displayedQuestions[displayedQuestions.length - 1].orderIndex}
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px]">
+                        {displayedQuestions.length} câu trong nhóm
+                      </span>
+                    </div>
+                  )}
+
+                  {displayedQuestions.map((q) => {
+                    const qAnswerState = answersMap[q.id];
+                    const isFocusedInGroup =
+                      displayedQuestions.length > 1 &&
+                      q.orderIndex === activeOrderIndex;
+
+                    return (
+                      <div
+                        key={q.id}
+                        id={`exam-question-${q.orderIndex}`}
+                        onClick={() => {
+                          if (q.orderIndex !== activeOrderIndex) {
+                            handleJumpToOrderIndex(q.orderIndex);
+                          }
+                        }}
+                        className={cn(
+                          "rounded-2xl transition-shadow",
+                          isFocusedInGroup &&
+                            "ring-2 ring-indigo-500/40 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950"
+                        )}
+                      >
+                        <ExamQuestionCard
+                          question={q}
+                          selectedOptionId={qAnswerState?.selectedOptionId ?? null}
+                          isMarkedForReview={Boolean(
+                            qAnswerState?.isMarkedForReview
+                          )}
+                          isLocked={isLockedExpired}
+                          onSelectOption={(qId, optId) => {
+                            if (q.orderIndex !== activeOrderIndex) {
+                              handleJumpToOrderIndex(q.orderIndex);
+                            }
+                            handleSelectOption(qId, optId);
+                          }}
+                          onClearOption={(qId) => {
+                            if (q.orderIndex !== activeOrderIndex) {
+                              handleJumpToOrderIndex(q.orderIndex);
+                            }
+                            handleClearOption(qId);
+                          }}
+                          onToggleReview={(qId) => {
+                            if (q.orderIndex !== activeOrderIndex) {
+                              handleJumpToOrderIndex(q.orderIndex);
+                            }
+                            handleToggleReview(qId);
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
 
                   {/* Prev / Next Navigation */}
                   <div className="flex items-center justify-between gap-3 pt-1">
