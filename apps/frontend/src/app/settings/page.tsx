@@ -67,7 +67,7 @@ export default function SettingsPage() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                   <Moon className="h-4 w-4 text-primary" />
-                  Giao Diện Hệ Thống
+                  Giao Diện
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Tùy chỉnh chế độ sáng / tối theo sở thích thị giác của bạn.
@@ -77,7 +77,7 @@ export default function SettingsPage() {
                 <div>
                   <p className="text-xs font-semibold text-foreground">Chế độ hiển thị</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Chuyển đổi giữa chế độ Sáng (Light) và Tối (Dark).
+                    Chuyển đổi giữa chế độ Sáng và Tối.
                   </p>
                 </div>
                 <ThemeToggle />
@@ -91,13 +91,13 @@ export default function SettingsPage() {
                   Thông Báo & Lời Nhắc Học Tập
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Cấu hình cách hệ thống gửi thông báo và báo cáo tiến độ học TOEIC.
+                  Tùy chọn nhận thông báo và báo cáo tiến độ học TOEIC.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 pt-2 text-xs text-muted-foreground">
                 <div className="flex items-center justify-between rounded-lg border border-border/50 p-3">
                   <div>
-                    <p className="font-semibold text-foreground">Email nhắc lịch ôn tập Spaced Repetition</p>
+                    <p className="font-semibold text-foreground">Email nhắc lịch ôn tập lỗi sai</p>
                     <p className="text-[11px] text-muted-foreground">
                       Nhận thông báo khi đến hạn ôn lại từ vựng và câu hỏi sai.
                     </p>

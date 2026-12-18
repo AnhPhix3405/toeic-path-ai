@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth.store";
 import { authService } from "@/services/auth.service";
+import { enrichUserWithProfile } from "@/services/profile.service";
 import type { LoginDto, RegisterDto, ChangePasswordDto, MessageResponseDto } from "@/types/auth";
 import type { UserProfile } from "@/types/api";
 
@@ -27,17 +28,19 @@ export function useAuth() {
       try {
         const response = await authService.login(dto);
         setAuth(response.user, response.tokens.accessToken);
+        const enrichedUser = await enrichUserWithProfile(response.user);
+        setUser(enrichedUser);
         toast.success("Đăng nhập thành công!", {
-          description: `Chào mừng ${response.user.fullName} quay trở lại.`,
+          description: `Chào mừng ${enrichedUser.fullName} quay trở lại.`,
         });
-        return response.user;
+        return enrichedUser;
       } catch (error) {
         throw error;
       } finally {
         setLoading(false);
       }
     },
-    [setAuth, setLoading]
+    [setAuth, setUser, setLoading]
   );
 
   const register = React.useCallback(
@@ -51,17 +54,19 @@ export function useAuth() {
           password: dto.password,
         });
         setAuth(loginResponse.user, loginResponse.tokens.accessToken);
+        const enrichedUser = await enrichUserWithProfile(loginResponse.user);
+        setUser(enrichedUser);
         toast.success("Đăng ký tài khoản thành công!", {
-          description: `Chào mừng ${loginResponse.user.fullName} đến với TOEIC Path AI.`,
+          description: `Chào mừng ${enrichedUser.fullName} đến với TOEIC Path AI.`,
         });
-        return loginResponse.user;
+        return enrichedUser;
       } catch (error) {
         throw error;
       } finally {
         setLoading(false);
       }
     },
-    [setAuth, setLoading]
+    [setAuth, setUser, setLoading]
   );
 
   const loginWithGoogle = React.useCallback(
@@ -70,17 +75,19 @@ export function useAuth() {
       try {
         const response = await authService.loginWithGoogle(idToken);
         setAuth(response.user, response.tokens.accessToken);
+        const enrichedUser = await enrichUserWithProfile(response.user);
+        setUser(enrichedUser);
         toast.success("Đăng nhập Google thành công!", {
-          description: `Chào mừng ${response.user.fullName} đến với TOEIC Path AI.`,
+          description: `Chào mừng ${enrichedUser.fullName} đến với TOEIC Path AI.`,
         });
-        return response.user;
+        return enrichedUser;
       } catch (error) {
         throw error;
       } finally {
         setLoading(false);
       }
     },
-    [setAuth, setLoading]
+    [setAuth, setUser, setLoading]
   );
 
   const logout = React.useCallback(
@@ -106,8 +113,9 @@ export function useAuth() {
   const refreshProfile = React.useCallback(async (): Promise<UserProfile | null> => {
     try {
       const freshUser = await authService.getProfile();
-      setUser(freshUser);
-      return freshUser;
+      const enrichedUser = await enrichUserWithProfile(freshUser);
+      setUser(enrichedUser);
+      return enrichedUser;
     } catch {
       return null;
     }

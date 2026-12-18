@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Shield, Smartphone, KeySquare, CheckCircle2, History } from "lucide-react";
+import { Shield, CheckCircle2, History } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChangePasswordForm } from "./change-password-form";
@@ -37,25 +37,13 @@ export function SecuritySettings({ className }: SecuritySettingsProps) {
         </CardHeader>
 
         <CardContent className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-accent/20 p-3">
-              <KeySquare className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-foreground">Mã Hóa Mật Khẩu</p>
-                <p className="text-muted-foreground mt-0.5">
-                  Mật khẩu được lưu trữ dưới dạng băm 1 chiều chuẩn Bcrypt, hệ thống không lưu mật khẩu thô.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-accent/20 p-3">
-              <History className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-foreground">Quản Lý Phiên Đăng Nhập</p>
-                <p className="text-muted-foreground mt-0.5">
-                  Khi đổi mật khẩu thành công, toàn bộ phiên đăng nhập trên các thiết bị khác sẽ được tự động thu hồi.
-                </p>
-              </div>
+          <div className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-accent/20 p-3 text-xs">
+            <History className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-foreground">Quản Lý Phiên Đăng Nhập</p>
+              <p className="text-muted-foreground mt-0.5">
+                Khi đổi mật khẩu thành công, toàn bộ phiên đăng nhập trên các thiết bị khác sẽ được tự động thu hồi.
+              </p>
             </div>
           </div>
 

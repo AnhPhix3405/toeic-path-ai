@@ -39,6 +39,13 @@ export function PublicHeader() {
         ? "/teacher-dashboard"
         : "/dashboard";
 
+  const workspaceLabel =
+    role === "admin"
+      ? "Vào Trang quản trị"
+      : role === "teacher"
+        ? "Vào Không gian giảng dạy"
+        : "Vào Không gian học tập";
+
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     item: NavItem
@@ -121,7 +128,7 @@ export function PublicHeader() {
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <LayoutDashboard className="h-4 w-4" />
-              Vào Không gian học tập
+              {workspaceLabel}
             </Link>
           ) : (
             <>
@@ -204,7 +211,7 @@ export function PublicHeader() {
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
               >
                 <LayoutDashboard className="h-4 w-4" />
-                Vào Không gian học tập
+                {workspaceLabel}
               </Link>
             ) : (
               <>

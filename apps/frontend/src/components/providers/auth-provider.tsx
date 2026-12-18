@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useAuthStore } from "@/stores/auth.store";
 import { authService } from "@/services/auth.service";
+import { enrichUserWithProfile } from "@/services/profile.service";
 
 export interface AuthProviderProps {
   children: React.ReactNode;
@@ -24,8 +25,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (currentToken) {
         try {
           const profile = await authService.getProfile();
+          const enrichedUser = await enrichUserWithProfile(profile);
           if (isMounted) {
-            setUser(profile);
+            setUser(enrichedUser);
           }
         } catch {
           if (isMounted) {

@@ -1,5 +1,5 @@
 import { apiClient } from "./api-client";
-import type { ProfileResponse, UpdateMyProfileDto } from "@/types/api";
+import type { ProfileResponse, UpdateMyProfileDto, UserProfile } from "@/types/api";
 
 /**
  * Unwrap profile response helper that handles raw DTO or wrapped ApiResponse<{ data }>
@@ -55,5 +55,24 @@ export const profileService = {
     return unwrapProfileResponse(raw);
   },
 };
+
+/**
+ * Bổ sung thông tin fullName và avatarUrl từ GET /profile/me vào UserProfile.
+ * An toàn khi gọi: nếu /profile/me lỗi sẽ fallback giữ nguyên user hiện có.
+ */
+export async function enrichUserWithProfile(user: UserProfile): Promise<UserProfile> {
+  try {
+    const myProfile = await profileService.getMyProfile();
+    const fullName = myProfile?.profile?.fullName?.trim();
+    const avatarUrl = myProfile?.profile?.avatarUrl ?? undefined;
+    return {
+      ...user,
+      fullName: fullName || user.fullName || user.email,
+      avatarUrl: avatarUrl || user.avatarUrl,
+    };
+  } catch {
+    return user;
+  }
+}
 
 export default profileService;
