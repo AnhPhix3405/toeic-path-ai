@@ -69,7 +69,7 @@ describe("SettingsPage Integration Tests", () => {
     const preferencesTab = screen.getByRole("button", { name: /Giao Diện & Tùy Chọn/i });
     await user.click(preferencesTab);
 
-    expect(screen.getByText("Giao Diện Hệ Thống")).toBeInTheDocument();
+    expect(screen.getByText("Giao Diện")).toBeInTheDocument();
     expect(screen.getByText("Thông Báo & Lời Nhắc Học Tập")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Đổi Mật Khẩu" })).not.toBeInTheDocument();
   });
