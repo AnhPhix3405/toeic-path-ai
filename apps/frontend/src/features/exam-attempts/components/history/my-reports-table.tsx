@@ -11,6 +11,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CodeBadge } from "@/components/common/code-badge";
 import {
@@ -77,22 +84,28 @@ export function MyReportsTable({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <select
-          aria-label="Lọc trạng thái báo cáo của tôi"
-          value={status || ""}
-          onChange={(e) =>
+        <Select
+          value={status || "all"}
+          onValueChange={(val) =>
             onStatusChange(
-              (e.target.value || undefined) as QuestionReportStatus | undefined
+              val === "all" ? undefined : (val as QuestionReportStatus)
             )
           }
-          className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-medium"
         >
-          <option value="">Tất cả trạng thái</option>
-          <option value="pending">Chờ xử lý</option>
-          <option value="in_review">Đang kiểm tra</option>
-          <option value="resolved">Đã xử lý</option>
-          <option value="rejected">Từ chối</option>
-        </select>
+          <SelectTrigger
+            aria-label="Lọc trạng thái báo cáo của tôi"
+            className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+          >
+            <SelectValue placeholder="Tất cả trạng thái" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả trạng thái</SelectItem>
+            <SelectItem value="pending">Chờ xử lý</SelectItem>
+            <SelectItem value="in_review">Đang kiểm tra</SelectItem>
+            <SelectItem value="resolved">Đã xử lý</SelectItem>
+            <SelectItem value="rejected">Từ chối</SelectItem>
+          </SelectContent>
+        </Select>
 
         <Button
           type="button"

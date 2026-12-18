@@ -12,6 +12,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -105,34 +112,48 @@ export function AdaptivePracticeHistoryTable({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Lọc theo chế độ luyện tập"
-            value={modeFilter}
-            onChange={(e) =>
-              onModeChange(e.target.value as AdaptivePracticeMode | "")
+          <Select
+            value={modeFilter || "all"}
+            onValueChange={(val) =>
+              onModeChange(val === "all" ? "" : (val as AdaptivePracticeMode))
             }
-            className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground cursor-pointer"
           >
-            <option value="">Tất cả chế độ</option>
-            <option value="daily_recommended">Đề xuất hàng ngày</option>
-            <option value="part_focus">Luyện theo Part</option>
-            <option value="review_due">Ôn tập lỗi sai</option>
-            <option value="roadmap_item">Nhiệm vụ lộ trình</option>
-          </select>
+            <SelectTrigger
+              aria-label="Lọc theo chế độ luyện tập"
+              className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+            >
+              <SelectValue placeholder="Tất cả chế độ" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả chế độ</SelectItem>
+              <SelectItem value="daily_recommended">Đề xuất hàng ngày</SelectItem>
+              <SelectItem value="part_focus">Luyện theo Part</SelectItem>
+              <SelectItem value="review_due">Ôn tập lỗi sai</SelectItem>
+              <SelectItem value="roadmap_item">Nhiệm vụ lộ trình</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Lọc theo trạng thái phiên"
-            value={statusFilter}
-            onChange={(e) =>
-              onStatusChange(e.target.value as AdaptivePracticeStatus | "")
+          <Select
+            value={statusFilter || "all"}
+            onValueChange={(val) =>
+              onStatusChange(
+                val === "all" ? "" : (val as AdaptivePracticeStatus)
+              )
             }
-            className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground cursor-pointer"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="completed">Hoàn thành</option>
-            <option value="in_progress">Đang làm</option>
-            <option value="abandoned">Đã hủy</option>
-          </select>
+            <SelectTrigger
+              aria-label="Lọc theo trạng thái phiên"
+              className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+            >
+              <SelectValue placeholder="Tất cả trạng thái" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả trạng thái</SelectItem>
+              <SelectItem value="completed">Hoàn thành</SelectItem>
+              <SelectItem value="in_progress">Đang làm</SelectItem>
+              <SelectItem value="abandoned">Đã hủy</SelectItem>
+            </SelectContent>
+          </Select>
 
           <Button
             type="button"
@@ -284,18 +305,24 @@ export function AdaptivePracticeHistoryTable({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <label htmlFor="practice-history-limit">Hiển thị</label>
-              <select
-                id="practice-history-limit"
-                aria-label="Số dòng lịch sử luyện tập mỗi trang"
-                value={limit}
-                onChange={(e) =>
-                  onLimitChange(Number(e.target.value) === 20 ? 20 : 10)
+              <Select
+                value={String(limit)}
+                onValueChange={(val) =>
+                  onLimitChange(Number(val) === 20 ? 20 : 10)
                 }
-                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold text-foreground cursor-pointer"
               >
-                <option value={10}>10 dòng</option>
-                <option value={20}>20 dòng</option>
-              </select>
+                <SelectTrigger
+                  id="practice-history-limit"
+                  aria-label="Số dòng lịch sử luyện tập mỗi trang"
+                  className="h-9 w-auto min-w-[100px] rounded-xl text-xs font-semibold"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10 dòng</SelectItem>
+                  <SelectItem value="20">20 dòng</SelectItem>
+                </SelectContent>
+              </Select>
               <span>
                 Trang{" "}
                 <strong className="font-mono text-foreground">{page}</strong> /{" "}

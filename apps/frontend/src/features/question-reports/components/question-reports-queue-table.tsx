@@ -18,6 +18,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CodeBadge } from "@/components/common/code-badge";
 import {
@@ -98,48 +105,56 @@ export function QuestionReportsQueueTable({
       {/* Toolbar (#1007, #1008) */}
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Lọc theo trạng thái báo cáo"
-            value={status || ""}
-            onChange={(e) =>
+          <Select
+            value={status || "all"}
+            onValueChange={(val) =>
               onStatusChange(
-                (e.target.value || undefined) as
-                  | QuestionReportStatus
-                  | undefined
+                val === "all" ? undefined : (val as QuestionReportStatus)
               )
             }
-            className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-medium"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="pending">Chờ xử lý</option>
-            <option value="in_review">Đang kiểm tra</option>
-            <option value="resolved">Đã xử lý</option>
-            <option value="rejected">Từ chối</option>
-          </select>
+            <SelectTrigger
+              aria-label="Lọc theo trạng thái báo cáo"
+              className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+            >
+              <SelectValue placeholder="Tất cả trạng thái" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả trạng thái</SelectItem>
+              <SelectItem value="pending">Chờ xử lý</SelectItem>
+              <SelectItem value="in_review">Đang kiểm tra</SelectItem>
+              <SelectItem value="resolved">Đã xử lý</SelectItem>
+              <SelectItem value="rejected">Từ chối</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Lọc theo lý do báo cáo"
-            value={reason || ""}
-            onChange={(e) =>
+          <Select
+            value={reason || "all"}
+            onValueChange={(val) =>
               onReasonChange(
-                (e.target.value || undefined) as
-                  | QuestionReportReason
-                  | undefined
+                val === "all" ? undefined : (val as QuestionReportReason)
               )
             }
-            className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-medium"
           >
-            <option value="">Tất cả lý do</option>
-            {(
-              Object.keys(
-                QUESTION_REPORT_REASON_LABELS
-              ) as QuestionReportReason[]
-            ).map((r) => (
-              <option key={r} value={r}>
-                {QUESTION_REPORT_REASON_LABELS[r]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label="Lọc theo lý do báo cáo"
+              className="h-9 w-auto min-w-[165px] rounded-xl text-xs font-medium"
+            >
+              <SelectValue placeholder="Tất cả lý do" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả lý do</SelectItem>
+              {(
+                Object.keys(
+                  QUESTION_REPORT_REASON_LABELS
+                ) as QuestionReportReason[]
+              ).map((r) => (
+                <SelectItem key={r} value={r}>
+                  {QUESTION_REPORT_REASON_LABELS[r]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {hasFilters && (
             <Button

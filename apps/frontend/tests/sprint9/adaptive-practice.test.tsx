@@ -146,10 +146,11 @@ describe("AdaptivePracticeHub & AdaptivePracticeRoom (UC32 & UC33)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Làm mới/i }));
     expect(mockHistoryRefetch).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(
-      screen.getByLabelText("Số dòng lịch sử luyện tập mỗi trang"),
-      { target: { value: "20" } }
+    const limitTrigger = screen.getByLabelText(
+      "Số dòng lịch sử luyện tập mỗi trang"
     );
+    fireEvent.keyDown(limitTrigger, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "20 dòng" }));
     expect(mockReplace).toHaveBeenCalledWith(
       "/practice?page=1&limit=20",
       { scroll: false }

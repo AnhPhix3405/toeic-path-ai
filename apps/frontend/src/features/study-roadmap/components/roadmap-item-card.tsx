@@ -4,6 +4,13 @@ import React from "react";
 import Link from "next/link";
 import { Clock, Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { RoadmapItemStatusBadge } from "@/features/adaptive-practice/components/adaptive-badges";
 import {
   RoadmapItem,
@@ -69,20 +76,26 @@ export function RoadmapItemCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <select
-          aria-label={`Trạng thái nhiệm vụ ${item.title}`}
+        <Select
           value={item.status}
           disabled={isUpdatingStatus}
-          onChange={(e) =>
-            onStatusChange(item, e.target.value as RoadmapItemStatus)
+          onValueChange={(val) =>
+            onStatusChange(item, val as RoadmapItemStatus)
           }
-          className="h-10 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold text-foreground cursor-pointer"
         >
-          <option value="pending">Chưa học</option>
-          <option value="in_progress">Đang học</option>
-          <option value="completed">Hoàn thành</option>
-          <option value="skipped">Bỏ qua</option>
-        </select>
+          <SelectTrigger
+            aria-label={`Trạng thái nhiệm vụ ${item.title}`}
+            className="h-10 w-auto min-w-[130px] rounded-xl text-xs font-semibold"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pending">Chưa học</SelectItem>
+            <SelectItem value="in_progress">Đang học</SelectItem>
+            <SelectItem value="completed">Hoàn thành</SelectItem>
+            <SelectItem value="skipped">Bỏ qua</SelectItem>
+          </SelectContent>
+        </Select>
 
         {item.itemType === "adaptive_practice" &&
           item.status !== "completed" && (

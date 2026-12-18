@@ -41,8 +41,22 @@ global.IntersectionObserver = class IntersectionObserver {
   takeRecords = vi.fn().mockReturnValue([]);
 } as unknown as typeof IntersectionObserver;
 
-// Mock window.scrollTo
+// Mock window.scrollTo & Radix UI DOM methods missing in jsdom
 window.scrollTo = vi.fn();
+if (typeof Element !== "undefined") {
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = vi.fn();
+  }
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+  }
+  if (!Element.prototype.setPointerCapture) {
+    Element.prototype.setPointerCapture = vi.fn();
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = vi.fn();
+  }
+}
 
 // Mock next/navigation
 vi.mock("next/navigation", () => ({

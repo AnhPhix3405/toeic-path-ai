@@ -153,10 +153,11 @@ describe("StudyRoadmapView (UC34 & UC35)", () => {
     expect(screen.getByText(/10\/12\/2026/)).toBeInTheDocument();
 
     // Optimistic lock 409 -> refetch
-    fireEvent.change(
-      screen.getByLabelText(/Trạng thái nhiệm vụ Luyện tập Part 5 Ngữ pháp/i),
-      { target: { value: "in_progress" } }
+    const statusTrigger = screen.getByLabelText(
+      /Trạng thái nhiệm vụ Luyện tập Part 5 Ngữ pháp/i
     );
+    fireEvent.keyDown(statusTrigger, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "Đang học" }));
     await waitFor(() => {
       expect(mockUpdateItemMutateAsync).toHaveBeenCalledWith({
         itemId: "item-rm-1",

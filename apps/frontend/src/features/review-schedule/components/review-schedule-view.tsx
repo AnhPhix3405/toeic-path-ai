@@ -17,6 +17,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CodeBadge } from "@/components/common/code-badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { LeitnerBoxBadge } from "@/features/adaptive-practice/components/adaptive-badges";
 import { AdaptiveSessionConflictDialog } from "@/features/adaptive-practice/components/adaptive-session-conflict-dialog";
 import { useAbandonAdaptivePractice } from "@/hooks/use-adaptive-practice";
@@ -236,20 +243,26 @@ export function ReviewScheduleView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Số câu:</span>
-            <select
-              aria-label="Số câu hỏi ôn tập"
-              value={targetCount}
-              onChange={(e) => setTargetCount(Number(e.target.value))}
-              className="rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium text-foreground focus:border-primary focus:outline-none"
+            <Select
+              value={String(targetCount)}
+              onValueChange={(val) => setTargetCount(Number(val))}
             >
-              <option value={5}>5 câu</option>
-              <option value={10}>10 câu</option>
-              <option value={15}>15 câu</option>
-              <option value={20}>20 câu</option>
-            </select>
-          </label>
+              <SelectTrigger
+                aria-label="Số câu hỏi ôn tập"
+                className="h-10 w-auto min-w-[105px] rounded-xl text-sm font-medium"
+              >
+                <SelectValue placeholder="10 câu" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="5">5 câu</SelectItem>
+                <SelectItem value="10">10 câu</SelectItem>
+                <SelectItem value="15">15 câu</SelectItem>
+                <SelectItem value="20">20 câu</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <button
             type="button"
@@ -368,25 +381,30 @@ export function ReviewScheduleView() {
 
         {/* Part Filter & Refresh (#1007) */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Lọc theo Part TOEIC"
-            value={partNumber ? String(partNumber) : ""}
-            onChange={(e) => {
-              const v = e.target.value;
+          <Select
+            value={partNumber ? String(partNumber) : "all"}
+            onValueChange={(val) => {
               updateUrlParams({
-                partNumber: v ? Number(v) : undefined,
+                partNumber: val === "all" ? undefined : Number(val),
                 page: 1,
               });
             }}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
           >
-            <option value="">Tất cả Part (1–7)</option>
-            {[1, 2, 3, 4, 5, 6, 7].map((p) => (
-              <option key={p} value={p}>
-                Part {p}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label="Lọc theo Part TOEIC"
+              className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+            >
+              <SelectValue placeholder="Tất cả Part (1–7)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả Part (1–7)</SelectItem>
+              {[1, 2, 3, 4, 5, 6, 7].map((p) => (
+                <SelectItem key={p} value={String(p)}>
+                  Part {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <button
             type="button"
@@ -610,17 +628,23 @@ export function ReviewScheduleView() {
             <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <span>Hiển thị</span>
-                <select
-                  aria-label="Số dòng mỗi trang"
-                  value={limit}
-                  onChange={(e) =>
-                    updateUrlParams({ limit: Number(e.target.value), page: 1 })
+                <Select
+                  value={String(limit)}
+                  onValueChange={(val) =>
+                    updateUrlParams({ limit: Number(val), page: 1 })
                   }
-                  className="rounded-lg border border-border bg-background px-2 py-1 text-xs font-semibold text-foreground"
                 >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                </select>
+                  <SelectTrigger
+                    aria-label="Số dòng mỗi trang"
+                    className="h-8 w-auto min-w-[70px] rounded-lg text-xs font-semibold"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                  </SelectContent>
+                </Select>
                 <span>
                   / trang • Tổng{" "}
                   <strong className="font-mono tabular-nums text-foreground">

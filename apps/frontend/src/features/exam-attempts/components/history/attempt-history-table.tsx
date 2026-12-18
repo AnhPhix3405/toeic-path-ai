@@ -22,6 +22,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CodeBadge } from "@/components/common/code-badge";
 import { ScorePassBadge } from "@/features/exam-attempts/components/result/score-pass-badge";
@@ -170,37 +177,49 @@ export function AttemptHistoryTable({
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Lọc theo chế độ thi"
-              value={mode || ""}
-              onChange={(e) =>
+            <Select
+              value={mode || "all"}
+              onValueChange={(val) =>
                 onModeChange(
-                  (e.target.value || undefined) as PartPracticeMode | undefined
+                  val === "all" ? undefined : (val as PartPracticeMode)
                 )
               }
-              className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-medium"
             >
-              <option value="">Tất cả chế độ</option>
-              <option value="full_exam">Full Exam</option>
-              <option value="part_practice">Luyện từng Part</option>
-            </select>
+              <SelectTrigger
+                aria-label="Lọc theo chế độ thi"
+                className="h-9 w-auto min-w-[145px] rounded-xl text-xs font-medium"
+              >
+                <SelectValue placeholder="Tất cả chế độ" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả chế độ</SelectItem>
+                <SelectItem value="full_exam">Full Exam</SelectItem>
+                <SelectItem value="part_practice">Luyện từng Part</SelectItem>
+              </SelectContent>
+            </Select>
 
-            <select
-              aria-label="Lọc theo trạng thái lượt thi"
-              value={status || ""}
-              onChange={(e) =>
+            <Select
+              value={status || "all"}
+              onValueChange={(val) =>
                 onStatusChange(
-                  (e.target.value || undefined) as ExamAttemptStatus | undefined
+                  val === "all" ? undefined : (val as ExamAttemptStatus)
                 )
               }
-              className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-medium"
             >
-              <option value="">Tất cả trạng thái</option>
-              <option value="submitted">Đã nộp bài</option>
-              <option value="timed_out">Hết giờ</option>
-              <option value="in_progress">Đang làm bài</option>
-              <option value="abandoned">Đã hủy</option>
-            </select>
+              <SelectTrigger
+                aria-label="Lọc theo trạng thái lượt thi"
+                className="h-9 w-auto min-w-[155px] rounded-xl text-xs font-medium"
+              >
+                <SelectValue placeholder="Tất cả trạng thái" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                <SelectItem value="submitted">Đã nộp bài</SelectItem>
+                <SelectItem value="timed_out">Hết giờ</SelectItem>
+                <SelectItem value="in_progress">Đang làm bài</SelectItem>
+                <SelectItem value="abandoned">Đã hủy</SelectItem>
+              </SelectContent>
+            </Select>
 
             <input
               type="date"
