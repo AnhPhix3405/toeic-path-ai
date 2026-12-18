@@ -206,4 +206,4 @@ If you discover a security vulnerability, **do not open a public GitHub Issue**.
 
 ## License
 
-This project is licensed under the **MIT License** — see the root [LICENSE](../../LICENSE) file for details.
+This project is licensed under the **MIT License** — see the root [LICENSE](../../LICENSE) file for details. 
