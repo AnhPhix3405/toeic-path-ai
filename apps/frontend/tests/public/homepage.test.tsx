@@ -114,9 +114,15 @@ describe("Homepage Showcase (Learner-Centric Live Features & Upcoming Roadmap)",
       screen.getByText("Phòng Thi Thử Thực Chiến & Luyện Tập Linh Hoạt")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Lộ Trình Học Tập Thích Ứng Theo Mục Tiêu")
+      screen.getByText("Lộ Trình Học Tập Cá Nhân Hóa & Chuỗi Ngày Học")
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Upcoming").length).toBeGreaterThanOrEqual(5);
+    expect(
+      screen.getByText("Luyện Tập Thích Ứng & Lịch Ôn Tập Ngắt Quãng")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Bản Đồ Năng Lực Đa Chiều & Dự Báo Điểm Thi")
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Upcoming").length).toBeGreaterThanOrEqual(2);
 
     const upcomingBtns = screen.getAllByRole("button", {
       name: /Tìm hiểu tính năng \(Upcoming\)/i,

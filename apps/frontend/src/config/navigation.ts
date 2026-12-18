@@ -43,8 +43,6 @@ export const publicNavItems: NavItem[] = [
     title: "Lộ trình TOEIC",
     href: "/learning-path",
     icon: Compass,
-    badge: "Upcoming",
-    badgeVariant: "warning",
   },
   {
     title: "Trợ giảng AI",

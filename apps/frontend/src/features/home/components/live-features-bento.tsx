@@ -5,12 +5,15 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
-  BarChart3,
+  CalendarClock,
   CheckCircle2,
   CheckSquare,
+  Compass,
   FileSpreadsheet,
   FileText,
   MonitorCheck,
+  Radar,
+  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,20 +58,68 @@ const LIVE_FEATURES = [
     icon: Award,
   },
   {
-    id: "history-progress",
-    title: "Theo Dõi Lịch Sử Làm Bài & Phân Tích Tiến Độ",
-    subtitle: "Nhật ký học tập cá nhân",
+    id: "placement-goal",
+    title: "Đánh Giá Đầu Vào & Thiết Lập Mục Tiêu TOEIC",
+    subtitle: "Xác định điểm xuất phát & Kế hoạch rõ ràng",
     description:
-      "Lưu trữ toàn bộ lịch sử các lượt làm bài thi thử và luyện tập, giúp bạn dễ dàng nhìn thấy sự tiến bộ qua từng giai đoạn ôn luyện.",
+      "Làm bài đánh giá đầu vào ngắn gọn để đo trình độ thực tế, đồng thời thiết lập điểm mục tiêu, ngày thi dự kiến và thời lượng học mỗi ngày.",
     highlights: [
-      "Biểu đồ trực quan theo dõi xu hướng điểm số qua các lần thi",
-      "Thống kê tỷ lệ chính xác và thời gian hoàn thành từng bài",
-      "Lọc lại lịch sử bài làm theo đề thi, chế độ luyện tập và thời gian",
-      "Xem lại bất kỳ bài thi nào đã hoàn thành để ôn tập lại lỗi sai",
+      "Bài kiểm tra đầu vào đo chính xác cả kỹ năng Nghe và Đọc",
+      "Thiết lập mục tiêu điểm số linh hoạt (450+, 650+, 800+…)",
+      "Theo dõi khoảng cách điểm cần cải thiện và số ngày còn lại trước kỳ thi",
+      "Tự động gợi ý trọng tâm ôn luyện Cân bằng, Nghe hoặc Đọc",
     ],
-    href: "/results",
-    ctaLabel: "Xem lịch sử học tập",
-    icon: BarChart3,
+    href: "/placement-test",
+    ctaLabel: "Đánh giá đầu vào ngay",
+    icon: Target,
+  },
+  {
+    id: "competency-radar",
+    title: "Bản Đồ Năng Lực Đa Chiều & Dự Báo Điểm Thi",
+    subtitle: "Phân tích điểm mạnh – điểm yếu",
+    description:
+      "Trực quan hóa năng lực Nghe – Đọc theo từng Part và kỹ năng, đồng thời ước tính mức điểm TOEIC hiện tại dựa trên phong độ làm bài thực tế.",
+    highlights: [
+      "Biểu đồ năng lực chi tiết theo từng Part từ cơ bản đến thành thạo",
+      "Chỉ rõ các nhóm kỹ năng yếu cần ưu tiên cải thiện trước",
+      "Ước tính điểm Listening, Reading và Tổng điểm liên tục sau mỗi bài làm",
+      "Gợi ý bước tiếp theo phù hợp ngay trên bảng điều khiển học tập",
+    ],
+    href: "/competency",
+    ctaLabel: "Xem hồ sơ năng lực",
+    icon: Radar,
+  },
+  {
+    id: "adaptive-practice-srs",
+    title: "Luyện Tập Thích Ứng & Lịch Ôn Tập Ngắt Quãng",
+    subtitle: "Khắc phục lỗi sai & Ghi nhớ lâu dài",
+    description:
+      "Luyện tập nhanh 5–30 câu bám sát các Part yếu với phản hồi giải thích tức thì, kết hợp lịch ôn tập ngắt quãng Leitner giúp ghi nhớ kiến thức bền vững.",
+    highlights: [
+      "Chế độ đề xuất thông minh hàng ngày hoặc chọn luyện chuyên sâu theo Part",
+      "Nhận đáp án đúng/sai và lời giải ngay sau từng câu trả lời",
+      "Tự động lên lịch ôn lại câu làm sai theo chu kỳ 1 – 3 – 7 – 14 ngày",
+      "Theo dõi tiến độ từ Hộp 1 đến khi thành thạo hoàn toàn",
+    ],
+    href: "/practice",
+    ctaLabel: "Bắt đầu luyện tập thích ứng",
+    icon: CalendarClock,
+  },
+  {
+    id: "adaptive-learning-path",
+    title: "Lộ Trình Học Tập Cá Nhân Hóa & Chuỗi Ngày Học",
+    subtitle: "Kế hoạch học tập từng tuần",
+    description:
+      "Hệ thống tự động thiết kế lộ trình học tập từng tuần theo mục tiêu và quỹ thời gian của bạn, đi kèm biểu đồ chuỗi ngày học giúp duy trì thói quen đều đặn.",
+    highlights: [
+      "Tạo lộ trình cá nhân hóa linh hoạt từ 1 đến 24 tuần",
+      "Bắt đầu luyện tập trực tiếp từ từng nhiệm vụ trong tuần",
+      "Cân bằng lại lộ trình bất cứ lúc nào khi trình độ của bạn tiến bộ",
+      "Bảng điều khiển học tập theo dõi chuỗi ngày học và kế hoạch hôm nay",
+    ],
+    href: "/learning-path",
+    ctaLabel: "Xem lộ trình cá nhân",
+    icon: Compass,
   },
   {
     id: "question-bank",

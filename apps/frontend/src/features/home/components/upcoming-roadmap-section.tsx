@@ -6,9 +6,6 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   Bot,
-  CalendarClock,
-  Compass,
-  Radar,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -33,30 +30,6 @@ interface UpcomingFeatureItem {
 
 const UPCOMING_FEATURES: UpcomingFeatureItem[] = [
   {
-    id: "adaptive-learning-path",
-    category: "Cá nhân hóa học tập",
-    title: "Lộ Trình Học Tập Thích Ứng Theo Mục Tiêu",
-    description:
-      "Tự chọn mục tiêu điểm số mong muốn (450+, 650+ hoặc 800+) và thời gian ôn tập; hệ thống sẽ gợi ý kế hoạch học tập từng tuần phù hợp với trình độ hiện tại của bạn.",
-    highlights: [
-      "Bài kiểm tra đầu vào ngắn gọn để xác định điểm xuất phát",
-      "Kế hoạch ôn luyện linh hoạt, tự điều chỉnh theo tốc độ học của bạn",
-    ],
-    icon: Compass,
-  },
-  {
-    id: "adaptive-practice-srs",
-    category: "Ôn tập thông minh",
-    title: "Luyện Tập Khắc Phục Điểm Yếu & Nhắc Ôn Tập",
-    description:
-      "Tự động tổng hợp những chủ đề ngữ pháp và dạng bài nghe bạn thường nhầm lẫn thành các bài luyện ngắn, kết hợp lịch nhắc ôn tập đúng thời điểm.",
-    highlights: [
-      "Ưu tiên gợi ý bài tập thuộc các phần kỹ năng cần cải thiện",
-      "Lịch ôn tập ngắt quãng giúp ghi nhớ từ vựng và cấu trúc câu lâu hơn",
-    ],
-    icon: CalendarClock,
-  },
-  {
     id: "ai-tutor-chat",
     category: "Trợ lý học tập AI",
     title: "Trợ Giảng AI Giải Đáp 24/7 Trên Từng Câu Hỏi",
@@ -80,18 +53,6 @@ const UPCOMING_FEATURES: UpcomingFeatureItem[] = [
     ],
     icon: Wand2,
   },
-  {
-    id: "competency-radar",
-    category: "Phân tích năng lực",
-    title: "Bản Đồ Năng Lực Đa Chiều & Dự Báo Điểm Thi",
-    description:
-      "Trực quan hóa điểm mạnh – điểm yếu của bạn qua biểu đồ kỹ năng Nghe – Đọc và ước tính mức điểm TOEIC thực tế dựa trên phong độ làm bài gần nhất.",
-    highlights: [
-      "Nhìn rõ mức độ vững vàng ở từng chủ đề từ vựng và dạng câu hỏi",
-      "Đánh giá mức độ sẵn sàng trước khi đăng ký kỳ thi thật",
-    ],
-    icon: Radar,
-  },
 ];
 
 export function UpcomingRoadmapSection() {
@@ -114,11 +75,12 @@ export function UpcomingRoadmapSection() {
             Upcoming · Tính Năng Sắp Ra Mắt
           </div>
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
-            Lộ Trình Học Tập Thích Ứng & Trợ Giảng AI (Upcoming)
+            Trợ Lý Học Tập & Biên Soạn AI (Upcoming)
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base leading-relaxed">
-            Bên cạnh kho đề thi và phòng luyện tập đang mở, các tính năng cá
-            nhân hóa và trợ lý AI dưới đây đang được hoàn thiện với nhãn{" "}
+            Bên cạnh kho đề thi, lộ trình cá nhân hóa và hệ thống luyện tập thích
+            ứng đang mở, các tính năng trợ lý AI dưới đây đang được hoàn thiện
+            với nhãn{" "}
             <strong className="text-amber-700 dark:text-amber-300">
               Upcoming
             </strong>{" "}
